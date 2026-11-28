@@ -77,6 +77,42 @@ def blit_text(surf, font, text, color, pos, anchor="topleft", shadow=(0, 0, 0), 
     surf.blit(img, rect)
     return rect
 
+
+def panel(surf, rect, color=(10, 14, 28, 190), border=(255, 255, 255, 40), radius=12):
+    s = pygame.Surface((rect[2], rect[3]), pygame.SRCALPHA)
+    pygame.draw.rect(s, color, (0, 0, rect[2], rect[3]), border_radius=radius)
+    if border:
+        pygame.draw.rect(s, border, (0, 0, rect[2], rect[3]), 2, border_radius=radius)
+    surf.blit(s, (rect[0], rect[1]))
+
+
+
+# Символы карты:
+# #--стена, .--пол,  B--парта,  C--колонна,
+#  D--дверь,  L--запертая дверь (нужен ключ),
+#  S--укрытие (куртки/тень),  k--ключ,  n--страница журнала,
+#  P--старт игрока, ^--лестница вверх, v--лестница вниз, X--главный выход
+class MapBuilder:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.g = [["#"] * w for _ in range(h)]
+
+    def room(self, x0, y0, x1, y1):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.g[y][x] = "."
+
+    def put(self, x, y, ch):
+        self.g[y][x] = ch
+
+    def many(self, pts, ch):
+        for x, y in pts:
+            self.g[y][x] = ch
+
+    def rows(self):
+        return ["".join(r) for r in self.g]
+
+
 class Game:
     def __init__(self):
         pygame.init()
