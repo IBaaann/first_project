@@ -225,6 +225,114 @@ def floor1():
 
 FLOORS = [floor3, floor2, floor1]
 
+TEACHER_TYPES = {
+    "zavuch": dict(name="Зам. директора - Владлена Леонидовна", speed=92, chase=190, fov=62, radius=300, reaction=0.65,
+                   wait=0.9, quote="— Ваня?! Ты что тут делаешь ночью?! Мне монопинисуально почему ты здесь, беги кабанчиком ко мне в кабинет!"),
+    "physruk": dict(name="Физрук", speed=108, chase=212, fov=70, radius=270, reaction=0.55,
+                    wait=0.5, quote="— Попался! Двадцать отжиманий и объяснительная!"),
+    "guard": dict(name="Сторож", speed=80, chase=185, fov=48, radius=360, reaction=0.8,
+                  wait=1.4, quote="— Стоять! А ну свети сюда… Ах, ты чё тут забыл!"),
+}
+
+INTRO_SLIDES = [
+    ("22:00", "Школа №27. Новогодний бал закончился, свет в актовом зале погас, "
+              "все разошлись по домам.\n\nВсе — кроме тебя."),
+    ("ЗАБЫТЫЙ", "Ты, Иван, задержался в кабинете физики: искал свою контрольную, "
+                "которую накануне «случайно» забрал кто-то из учителей. "
+                "Присел за последнюю парту… и уснул."),
+    ("23:40", "Тебя будит щелчок замка. Темно, двери заперты, а по коридорам "
+              "кто-то ходит с фонарём. Это точно не уборщица."),
+    ("ЗАПИСКА", "На парте лежит листок:\n«Не доверяй никому. Выпускной экзамен продан. "
+                "Найди три страницы журнала — они всё докажут. Выберись до рассвета. — Друг»."),
+    ("ПЛАН", "Двигайся тихо (Shift), прячься среди курток, закрывай за собой двери "
+             "и не попадайся в свет фонарей.\n\nТри страницы. Один выход."),
+]
+
+ENDING_SLIDES = [
+    ("РАССВЕТ", "Ты наваливаешься на тяжёлую дверь главного входа. Холодный воздух, "
+                "снег, первые лучи солнца. Три страницы журнала жгут карман."),
+    ("НА КРЫЛЬЦЕ", "У ступенек стоит Ирина Петровна — завуч. Та самая, от которой ты "
+                   "прятался всю ночь. В руке термос, на лице — довольная улыбка."),
+    ("ПРАВДА", "— Молодец, Ваня. Записку оставила я. Кто-то продаёт экзамены, а я не "
+               "знала, кому верить. Мне был нужен свидетель, которого никто не заметит. "
+               "Я ходила с фонарём, чтобы виновные думали, что школа пуста."),
+    ("ФИНАЛ", "Страницы ведут к физруку Борису Сергеевичу и сторожу Михалычу, который "
+              "«не умеет читать», зато отлично считает деньги.\n\nЭкзамен отменён, "
+              "а тебе поставили «отлично» по физике — за ночную практику по скрытности."),
+]
+
+
+
+# Звук (синтез)
+class Sfx:
+    def __init__(self):
+        self.enabled = False
+        self.muted = False
+        self.sounds = {}
+        try:
+            if not pygame.mixer.get_init():
+                pygame.mixer.init()
+            fmt = pygame.mixer.get_init()
+            if fmt and fmt[1] == -16:
+                self.rate = fmt[0]
+                self.channels = fmt[2]
+                self.enabled = True
+                self._build()
+        except Exception:
+            self.enabled = False
+
+    def _tone(self, segments, vol=0.35):
+        
+        data = array.array("h")
+        rnd = random.Random(7)
+        phase = 0.0
+        total = sum(s[2] for s in segments)
+        n_total = max(1, int(total * self.rate))
+        idx = 0
+        for f0, f1, dur, wave in segments:
+            n = max(1, int(dur * self.rate))
+            for i in range(n):
+                k = i / n
+                f = f0 + (f1 - f0) * k
+                phase += 2 * math.pi * f / self.rate
+                if wave == "sine":
+                    v = math.sin(phase)
+                elif wave == "square":
+                    v = 1.0 if math.sin(phase) >= 0 else -1.0
+                elif wave == "saw":
+                    v = ((phase / (2 * math.pi)) % 1.0) * 2 - 1
+                else:
+                    v = rnd.uniform(-1, 1)
+                env = min(1.0, i / 120.0) * (1.0 - idx / n_total) ** 1.3
+                s = int(clamp(v * env * vol, -1, 1) * 32000)
+                for _ in range(self.channels):
+                    data.append(s)
+                idx += 1
+        return pygame.mixer.Sound(buffer=data.tobytes())
+
+    def _build(self):
+        self.sounds["pick"] = self._tone([(660, 660, 0.08, "sine"), (990, 990, 0.14, "sine")], 0.4)
+        self.sounds["note"] = self._tone([(523, 523, 0.1, "sine"), (659, 659, 0.1, "sine"),
+                                          (784, 784, 0.2, "sine")], 0.4)
+        self.sounds["door"] = self._tone([(170, 110, 0.18, "saw"), (60, 60, 0.05, "noise")], 0.25)
+        self.sounds["unlock"] = self._tone([(900, 900, 0.04, "square"), (1300, 1300, 0.06, "square")], 0.2)
+        self.sounds["locked"] = self._tone([(200, 200, 0.07, "square"), (150, 150, 0.1, "square")], 0.2)
+        self.sounds["alert"] = self._tone([(880, 880, 0.1, "square"), (1175, 1175, 0.16, "square")], 0.25)
+        self.sounds["ping"] = self._tone([(520, 480, 0.12, "sine")], 0.3)
+        self.sounds["stun"] = self._tone([(140, 45, 0.22, "sine"), (100, 100, 0.06, "noise")], 0.5)
+        self.sounds["stairs"] = self._tone([(300, 500, 0.25, "sine")], 0.3)
+        self.sounds["caught"] = self._tone([(600, 120, 0.5, "saw")], 0.35)
+        self.sounds["menu"] = self._tone([(740, 740, 0.05, "sine")], 0.25)
+        self.sounds["win"] = self._tone([(523, 523, 0.15, "sine"), (659, 659, 0.15, "sine"),
+                                         (784, 784, 0.15, "sine"), (1047, 1047, 0.4, "sine")], 0.4)
+
+    def play(self, name):
+        if self.enabled and not self.muted and name in self.sounds:
+            try:
+                self.sounds[name].play()
+            except Exception:
+                pass
+
 class Game:
     def __init__(self):
         pygame.init()
