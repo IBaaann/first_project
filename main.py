@@ -571,6 +571,380 @@ def make_character(style, step):
 
 _DOOR_CACHE = {}
 
+def render_door(angle_deg, locked, vertical):
+    key = (int(angle_deg // 5), bool(locked), bool(vertical))
+    if key in _DOOR_CACHE:
+        return _DOOR_CACHE[key]
+    angle_deg = key[0] * 5
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    frame = (58, 40, 26)
+    pygame.draw.rect(s, frame, (0, 20, 8, 24))
+    pygame.draw.rect(s, frame, (TILE - 8, 20, 8, 24))
+    pygame.draw.rect(s, (30, 20, 12), (0, 20, 8, 24), 1)
+    pygame.draw.rect(s, (30, 20, 12), (TILE - 8, 20, 8, 24), 1)
+    hx, hy = 8, 32
+    L, T = TILE - 16, 13
+    a = -math.radians(angle_deg)
+    dx, dy = math.cos(a), math.sin(a)
+    nx, ny = -dy, dx
+
+    def P(t, k):
+        return (hx + dx * L * t + nx * T * k / 2.0, hy + dy * L * t + ny * T * k / 2.0)
+
+    wood = (160, 104, 52) if not locked else (86, 100, 124)
+    if angle_deg > 5:
+        sh = [P(0, -1), P(1, -1), P(1, 1), P(0, 1)]
+        pygame.draw.polygon(s, (0, 0, 0, 60), ipts([(x + 3, y + 4) for x, y in sh]))
+    pygame.draw.polygon(s, wood, ipts([P(0, -1), P(1, -1), P(1, 1), P(0, 1)]))
+    pygame.draw.polygon(s, shade(wood, 0.82), ipts([P(0.1, -0.5), P(0.9, -0.5), P(0.9, 0.5), P(0.1, 0.5)]))
+    pygame.draw.polygon(s, shade(wood, 0.45), ipts([P(0, -1), P(1, -1), P(1, 1), P(0, 1)]), 2)
+    hxp, hyp = P(0.86, 0.0)
+    pygame.draw.circle(s, (230, 195, 100), (int(hxp), int(hyp)), 3)
+    if locked and angle_deg < 5:
+        pygame.draw.rect(s, (190, 40, 40), (TILE // 2 - 7, 26, 14, 12), border_radius=3)
+        pygame.draw.rect(s, (255, 120, 120), (TILE // 2 - 7, 26, 14, 12), 1, border_radius=3)
+        pygame.draw.circle(s, (240, 240, 240), (TILE // 2, 32), 2)
+    if vertical:
+        s = pygame.transform.rotate(s, 90)
+    _DOOR_CACHE[key] = s
+    return s
+
+
+class Assets:
+    def __init__(self):
+        self.fonts = {
+            "tiny": pygame.font.SysFont(FONT_NAMES, 16),
+            "small": pygame.font.SysFont(FONT_NAMES, 20),
+            "norm": pygame.font.SysFont(FONT_NAMES, 26),
+            "bold": pygame.font.SysFont(FONT_NAMES, 24, bold=True),
+            "big": pygame.font.SysFont(FONT_NAMES, 44, bold=True),
+            "head": pygame.font.SysFont(FONT_NAMES, 76, bold=True),
+            "title": pygame.font.SysFont(FONT_NAMES, 104, bold=True),
+            "icon": pygame.font.SysFont(FONT_NAMES, 38, bold=True),
+        }
+        self.floors, self.walls = [], []
+        for ti, th in enumerate(THEMES):
+            rng = random.Random(100 + ti)
+            if th["kind"] == "parquet":
+                self.floors.append([floor_parquet(th["a"], rng) for _ in range(4)])
+            elif th["kind"] == "lino":
+                self.floors.append([floor_lino(th["a"], th["b"], rng) for _ in range(4)])
+            else:
+                self.floors.append([floor_marble(th["a"], th["b"], rng, i // 2) for i in range(4)])
+            self.walls.append([make_wall(th["wall"], rng) for _ in range(4)])
+        rng = random.Random(5)
+        self.desks = [make_desk(rng) for _ in range(4)]
+        self.pillar = make_pillar()
+        self.coats = [make_coats(rng, v) for v in range(4)]
+        self.stairs = {"^": make_stairs(True, None), "v": make_stairs(False, None)}
+        self.exit_left = make_exit(True, None)
+        self.exit_right = make_exit(False, None)
+        self.key_icon = make_key_icon()
+        self.note_icon = make_note_icon()
+        self.glow_green = make_glow((90, 255, 150), 90)
+        self.chars = {}
+        for style in ("player", "zavuch", "physruk", "guard"):
+            self.chars[style] = [make_character(style, 0), make_character(style, 1)]
+        self.shadow_top = pygame.Surface((TILE, 14), pygame.SRCALPHA)
+        for i in range(14):
+            pygame.draw.line(self.shadow_top, (0, 0, 0, int(95 * (1 - i / 14.0))), (0, i), (TILE, i))
+        self.shadow_left = pygame.transform.rotate(self.shadow_top, 90)
+        self.vignette = self._vignette()
+        self.red = pygame.Surface((SW, SH))
+        self.red.fill((255, 20, 20))
+        self.black = pygame.Surface((SW, SH))
+        self.black.fill((0, 0, 0))
+
+    def _vignette(self):
+        s = pygame.Surface((SW, SH), pygame.SRCALPHA)
+        s.fill((4, 6, 20, 200))
+        cx, cy = SW // 2, SH // 2
+        maxr = int(math.hypot(cx, cy)) + 10
+        for r in range(maxr, 0, -5):
+            t = r / float(maxr)
+            a = int(200 * max(0.0, (t - 0.22) / 0.78) ** 1.35)
+            pygame.draw.circle(s, (4, 6, 20, a), (cx, cy), r)
+        return s
+
+
+
+# Игровые объекты
+class Door:
+    def __init__(self, tx, ty, vertical, locked):
+        self.tx, self.ty = tx, ty
+        self.rect = pygame.Rect(tx * TILE, ty * TILE, TILE, TILE)
+        self.center = pygame.math.Vector2(self.rect.centerx, self.rect.centery)
+        self.vertical = vertical
+        self.locked = locked
+        self.open_target = False
+        self.openness = 0.0
+        self.auto = False  # открыта учителем: закроется сама
+        self.timer = 0.0
+
+    def solid(self):
+        return not (self.open_target and self.openness > 0.45)
+
+    def set_open(self, value, auto=False):
+        self.open_target = value
+        self.auto = auto and value
+        self.timer = 3.5
+
+    def update(self, dt):
+        if self.open_target:
+            self.openness = min(1.0, self.openness + dt * 4.0)
+        else:
+            self.openness = max(0.0, self.openness - dt * 4.0)
+
+    def draw(self, surf, ox, oy):
+        img = render_door(self.openness * 100.0, self.locked, self.vertical)
+        surf.blit(img, (self.rect.x - ox, self.rect.y - oy))
+
+
+class Item:
+    def __init__(self, kind, tx, ty):
+        self.kind = kind
+        self.tx, self.ty = tx, ty
+        self.rect = pygame.Rect(tx * TILE + 12, ty * TILE + 12, TILE - 24, TILE - 24)
+        self.phase = (tx * 1.7 + ty * 0.9)
+
+
+class Stair:
+    def __init__(self, kind, tx, ty):
+        self.kind = kind    # '^' или 'v'
+        self.tx, self.ty = tx, ty
+        self.rect = pygame.Rect(tx * TILE, ty * TILE, TILE, TILE)
+        self.center = pygame.math.Vector2(self.rect.centerx, self.rect.centery)
+
+
+class Progress:
+    
+    def __init__(self):
+        self.collected = set()
+        self.unlocked = set()
+        self.keys = 0
+        self.notes = 0
+
+    def copy(self):
+        p = Progress()
+        p.collected = set(self.collected)
+        p.unlocked = set(self.unlocked)
+        p.keys = self.keys
+        p.notes = self.notes
+        return p
+
+
+class Level:
+    def __init__(self, idx, progress, assets):
+        data = FLOORS[idx]()
+        self.idx = idx
+        self.data = data
+        self.assets = assets
+        self.rows = data["rows"]
+        self.theme = data["theme"]
+        self.h = len(self.rows)
+        self.w = len(self.rows[0])
+        self.px_w, self.px_h = self.w * TILE, self.h * TILE
+        self.doors = {}
+        self.items = []
+        self.stairs = []
+        self.exits = []
+        self.zones = []
+        self.spawn = None
+        for ty, row in enumerate(self.rows):
+            for tx, ch in enumerate(row):
+                if ch in "DL":
+                    locked = ch == "L" and (idx, tx, ty) not in progress.unlocked
+                    self.doors[(tx, ty)] = Door(tx, ty, self._door_vertical(tx, ty), locked)
+                elif ch in "kn":
+                    if (idx, tx, ty) not in progress.collected:
+                        self.items.append(Item("key" if ch == "k" else "note", tx, ty))
+                elif ch in "^v":
+                    self.stairs.append(Stair(ch, tx, ty))
+                elif ch == "X":
+                    self.exits.append(pygame.Rect(tx * TILE, ty * TILE, TILE, TILE))
+                elif ch == "S":
+                    self.zones.append((tx, ty))
+                elif ch == "P":
+                    self.spawn = pygame.math.Vector2(tx * TILE + TILE // 2, ty * TILE + TILE // 2)
+        if self.spawn is None and self.stairs:
+            self.spawn = pygame.math.Vector2(self.stairs[0].center)
+        self.zone_rects = [pygame.Rect(tx * TILE, ty * TILE, TILE, TILE) for tx, ty in self.zones]
+        self.teachers = [Teacher(self, t["kind"], t["patrol"]) for t in data["teachers"]]
+        self.static = self._build_static()
+
+    #карта
+    def ch(self, tx, ty):
+        if 0 <= ty < self.h and 0 <= tx < self.w:
+            return self.rows[ty][tx]
+        return "#"
+
+    def _door_vertical(self, tx, ty):
+        if self.ch(tx - 1, ty) == "#" and self.ch(tx + 1, ty) == "#":
+            return False
+        if self.ch(tx, ty - 1) == "#" and self.ch(tx, ty + 1) == "#":
+            return True
+        return False
+
+    def solid_tile(self, tx, ty):
+        c = self.ch(tx, ty)
+        if c in SOLID_CHARS:
+            return True
+        d = self.doors.get((tx, ty))
+        return d is not None and d.solid()
+
+    def blocks_vision(self, tx, ty):
+        c = self.ch(tx, ty)
+        if c in "#CX":
+            return True
+        d = self.doors.get((tx, ty))
+        return d is not None and d.solid()
+
+    def passable_ai(self, tx, ty):
+        c = self.ch(tx, ty)
+        if c in SOLID_CHARS:
+            return False
+        d = self.doors.get((tx, ty))
+        if d is not None and d.locked:
+            return False
+        return True
+
+    def passable_px(self, x, y):
+        return self.passable_ai(tile_of(x), tile_of(y))
+
+    def solid_rects_near(self, rect):
+        out = []
+        for ty in range(tile_of(rect.top), tile_of(rect.bottom - 1) + 1):
+            for tx in range(tile_of(rect.left), tile_of(rect.right - 1) + 1):
+                if self.solid_tile(tx, ty):
+                    out.append(pygame.Rect(tx * TILE, ty * TILE, TILE, TILE))
+        return out
+
+    def line_of_sight(self, a, b):
+        dx, dy = b.x - a.x, b.y - a.y
+        dist = math.hypot(dx, dy)
+        n = int(dist // 8)
+        for i in range(1, n + 1):
+            k = i / float(n)
+            if self.blocks_vision(tile_of(a.x + dx * k), tile_of(a.y + dy * k)):
+                return False
+        return True
+
+    def line_walkable(self, a, b):
+        dx, dy = b.x - a.x, b.y - a.y
+        dist = math.hypot(dx, dy)
+        n = max(1, int(dist // 10))
+        for i in range(n + 1):
+            k = i / float(n)
+            x, y = a.x + dx * k, a.y + dy * k
+            for ox, oy in ((-11, -11), (11, -11), (-11, 11), (11, 11)):
+                if not self.passable_px(x + ox, y + oy):
+                    return False
+        return True
+
+    def find_path(self, start, goal):
+        s = (tile_of(start.x), tile_of(start.y))
+        g = (tile_of(goal.x), tile_of(goal.y))
+        goal_v = pygame.math.Vector2(goal.x, goal.y)
+        if s == g:
+            return [goal_v]
+        if not self.passable_ai(g[0], g[1]):
+            return []
+        prev = {s: None}
+        dq = deque([s])
+        found = False
+        while dq:
+            cur = dq.popleft()
+            if cur == g:
+                found = True
+                break
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = (cur[0] + dx, cur[1] + dy)
+                if n in prev or not self.passable_ai(n[0], n[1]):
+                    continue
+                prev[n] = cur
+                dq.append(n)
+        if not found:
+            return []
+        cells = []
+        c = g
+        while c != s:
+            cells.append(c)
+            c = prev[c]
+        cells.reverse()
+        pts = [pygame.math.Vector2(cx * TILE + TILE / 2.0, cy * TILE + TILE / 2.0) for cx, cy in cells]
+        pts[-1] = goal_v
+        # спрямление пути
+        res = []
+        cur = pygame.math.Vector2(start.x, start.y)
+        i = 0
+        while i < len(pts):
+            j = len(pts) - 1
+            while j > i and not self.line_walkable(cur, pts[j]):
+                j -= 1
+            res.append(pts[j])
+            cur = pts[j]
+            i = j + 1
+        return res
+
+    #отрисовка статики
+    def _build_static(self):
+        A = self.assets
+        surf = pygame.Surface((self.px_w, self.px_h))
+        surf.fill(BG_COLOR)
+        floors, walls = A.floors[self.theme], A.walls[self.theme]
+        for ty in range(self.h):
+            for tx in range(self.w):
+                x, y = tx * TILE, ty * TILE
+                if self.rows[ty][tx] == "#":
+                    surf.blit(walls[(tx * 7 + ty * 3) % 4], (x, y))
+                else:
+                    surf.blit(floors[((tx + ty) & 1) * 2 + ((tx * 3 + ty * 5) & 1)], (x, y))
+        for ty in range(self.h):
+            for tx in range(self.w):
+                if self.rows[ty][tx] == "#":
+                    continue
+                x, y = tx * TILE, ty * TILE
+                if self.ch(tx, ty - 1) == "#":
+                    surf.blit(A.shadow_top, (x, y))
+                if self.ch(tx - 1, ty) == "#":
+                    surf.blit(A.shadow_left, (x, y))
+        for ty in range(self.h):
+            for tx in range(self.w):
+                c = self.rows[ty][tx]
+                x, y = tx * TILE, ty * TILE
+                if c == "B":
+                    surf.blit(A.desks[(tx * 5 + ty) % 4], (x, y))
+                elif c == "C":
+                    surf.blit(A.pillar, (x, y))
+                elif c in "^v":
+                    surf.blit(A.stairs[c], (x, y))
+                elif c == "X":
+                    left = self.ch(tx + 1, ty) == "X"
+                    surf.blit(A.exit_left if left else A.exit_right, (x, y))
+                    if left:
+                        sign = pygame.Surface((70, 22), pygame.SRCALPHA)
+                        pygame.draw.rect(sign, (20, 120, 60), (0, 0, 70, 22), border_radius=5)
+                        pygame.draw.rect(sign, (150, 255, 190), (0, 0, 70, 22), 2, border_radius=5)
+                        txt = A.fonts["tiny"].render("ВЫХОД", True, (230, 255, 235))
+                        sign.blit(txt, txt.get_rect(center=(35, 11)))
+                        surf.blit(sign, (x + TILE - 35, y - 26))
+        for tx, ty, text in self.data["labels"]:
+            img = A.fonts["small"].render(text, True, (255, 255, 255))
+            img.set_alpha(110)
+            surf.blit(img, (tx * TILE + 8, ty * TILE + 6))
+        return surf
+
+    def draw_under(self, surf, ox, oy, t):
+        for it in self.items:
+            icon = self.assets.key_icon if it.kind == "key" else self.assets.note_icon
+            bob = math.sin(t * 3.0 + it.phase) * 3
+            surf.blit(icon, (it.tx * TILE - ox, int(it.ty * TILE - oy + bob)))
+        for d in self.doors.values():
+            d.draw(surf, ox, oy)
+
+    def draw_zones(self, surf, ox, oy):
+        for tx, ty in self.zones:
+            surf.blit(self.assets.coats[(tx * 3 + ty) % 4], (tx * TILE - ox, ty * TILE - oy))
 
 class Game:
     def __init__(self):
