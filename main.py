@@ -333,6 +333,245 @@ class Sfx:
             except Exception:
                 pass
 
+# Текстуры (процедурные)
+THEMES = [
+    {"kind": "parquet", "a": (138, 98, 62), "wall": (74, 80, 108)},
+    {"kind": "lino", "a": (96, 128, 116), "b": (82, 112, 102), "wall": (84, 100, 96)},
+    {"kind": "marble", "a": (190, 184, 168), "b": (134, 130, 124), "wall": (108, 90, 86)},
+]
+
+
+def floor_parquet(base, rng):
+    s = pygame.Surface((TILE, TILE))
+    s.fill(base)
+    ph = 16
+    for i in range(4):
+        y = i * ph
+        c = shade(base, rng.uniform(0.9, 1.08))
+        pygame.draw.rect(s, c, (0, y, TILE, ph))
+        seam = rng.randint(10, 54)
+        pygame.draw.line(s, shade(base, 0.7), (seam, y), (seam, y + ph - 1), 1)
+        pygame.draw.line(s, shade(base, 0.68), (0, y), (TILE, y), 1)
+        pygame.draw.line(s, shade(base, 1.14), (0, y + 1), (TILE, y + 1), 1)
+        for _ in range(3):
+            gx = rng.randint(0, TILE - 16)
+            gy = y + rng.randint(4, ph - 4)
+            pygame.draw.line(s, shade(c, 0.88), (gx, gy), (gx + rng.randint(6, 14), gy), 1)
+    return s
+
+
+def floor_lino(a, b, rng):
+    s = pygame.Surface((TILE, TILE))
+    half = TILE // 2
+    for i in range(2):
+        for j in range(2):
+            c = a if (i + j) % 2 == 0 else b
+            pygame.draw.rect(s, c, (i * half, j * half, half, half))
+    for _ in range(45):
+        x, y = rng.randint(0, TILE - 1), rng.randint(0, TILE - 1)
+        c = s.get_at((x, y))
+        f = rng.choice((0.86, 1.12))
+        s.set_at((x, y), shade((c[0], c[1], c[2]), f))
+    pygame.draw.rect(s, shade(a, 0.78), (0, 0, TILE, TILE), 1)
+    return s
+
+
+def floor_marble(a, b, rng, parity):
+    base = a if parity == 0 else b
+    s = pygame.Surface((TILE, TILE))
+    s.fill(base)
+    for _ in range(3):
+        x, y = rng.randint(0, TILE - 1), rng.randint(0, TILE - 1)
+        pts = [(x, y)]
+        for _k in range(4):
+            x = clamp(x + rng.randint(-14, 14), 0, TILE - 1)
+            y = clamp(y + rng.randint(-14, 14), 0, TILE - 1)
+            pts.append((x, y))
+        for k in range(len(pts) - 1):
+            pygame.draw.line(s, shade(base, 1.12 if parity == 0 else 1.22), pts[k], pts[k + 1], 1)
+    pygame.draw.rect(s, shade(base, 0.82), (0, 0, TILE, TILE), 1)
+    pygame.draw.line(s, shade(base, 1.15), (1, 1), (TILE - 2, 1), 1)
+    return s
+
+
+def make_wall(base, rng):
+    s = pygame.Surface((TILE, TILE))
+    s.fill(shade(base, 0.62))
+    for r in range(4):
+        off = 0 if r % 2 == 0 else 16
+        for x in range(-off, TILE, 32):
+            c = shade(base, rng.uniform(0.88, 1.12))
+            pygame.draw.rect(s, c, (x + 1, r * 16 + 1, 30, 14))
+            pygame.draw.line(s, shade(c, 1.2), (x + 1, r * 16 + 1), (x + 30, r * 16 + 1), 1)
+    pygame.draw.line(s, shade(base, 1.45), (0, 0), (TILE - 1, 0), 2)
+    pygame.draw.line(s, shade(base, 0.4), (0, TILE - 1), (TILE - 1, TILE - 1), 3)
+    return s
+
+
+def make_desk(rng):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 80), (8, 14, 52, 42), border_radius=7)
+    chair = rng.choice([(70, 100, 160), (160, 80, 70), (80, 130, 90)])
+    pygame.draw.rect(s, chair, (20, 40, 24, 16), border_radius=5)
+    pygame.draw.rect(s, shade(chair, 0.6), (20, 40, 24, 16), 2, border_radius=5)
+    pygame.draw.rect(s, (156, 112, 66), (6, 8, 52, 34), border_radius=5)
+    pygame.draw.rect(s, (96, 64, 36), (6, 8, 52, 34), 2, border_radius=5)
+    pygame.draw.line(s, (178, 134, 84), (10, 12), (52, 12), 1)
+    book = rng.choice([(220, 220, 230), (90, 140, 210), (210, 90, 90)])
+    pygame.draw.rect(s, book, (12, 16, 18, 13))
+    pygame.draw.rect(s, shade(book, 0.6), (12, 16, 18, 13), 1)
+    pygame.draw.line(s, (60, 60, 70), (36, 20), (50, 20), 2)
+    return s
+
+
+def make_pillar():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.circle(s, (0, 0, 0, 90), (34, 36), 27)
+    pygame.draw.circle(s, (170, 164, 150), (32, 32), 25)
+    pygame.draw.circle(s, (210, 204, 188), (30, 30), 18)
+    pygame.draw.circle(s, (120, 114, 104), (32, 32), 25, 3)
+    return s
+
+
+def make_coats(rng, variant):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 70), (0, 0, TILE, TILE))
+    pygame.draw.rect(s, (60, 42, 28), (2, 28, 60, 7), border_radius=3)
+    palette = [(200, 70, 70), (70, 110, 200), (230, 180, 60), (90, 170, 110),
+               (170, 90, 190), (60, 60, 70), (210, 120, 60)]
+    for i in range(4):
+        x = 9 + i * 15
+        c = palette[(variant * 3 + i * 2) % len(palette)]
+        pygame.draw.ellipse(s, shade(c, 0.55), (x - 7, 14, 15, 34))
+        pygame.draw.ellipse(s, c, (x - 7, 12, 15, 34))
+        pygame.draw.circle(s, shade(c, 1.2), (x, 18), 5)
+        pygame.draw.line(s, shade(c, 0.6), (x, 20), (x, 42), 1)
+    return s
+
+
+def make_stairs(up, font):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (46, 40, 36), (0, 0, TILE, TILE))
+    steps = 6
+    for i in range(steps):
+        k = i if up else steps - 1 - i
+        c = shade((176, 150, 110), 0.55 + 0.1 * k)
+        y = i * (TILE // steps)
+        pygame.draw.rect(s, c, (6, y, TILE - 12, TILE // steps - 1))
+        pygame.draw.line(s, shade(c, 1.3), (6, y), (TILE - 7, y), 1)
+    pygame.draw.rect(s, (90, 96, 110), (0, 0, 6, TILE))
+    pygame.draw.rect(s, (90, 96, 110), (TILE - 6, 0, 6, TILE))
+    pygame.draw.rect(s, (200, 205, 220), (0, 0, 6, TILE), 1)
+    pygame.draw.rect(s, (200, 205, 220), (TILE - 6, 0, 6, TILE), 1)
+    cx, cy = TILE // 2, TILE // 2
+    if up:
+        pts = [(cx, cy - 13), (cx + 12, cy + 8), (cx - 12, cy + 8)]
+    else:
+        pts = [(cx, cy + 13), (cx + 12, cy - 8), (cx - 12, cy - 8)]
+    pygame.draw.polygon(s, (255, 235, 150), pts)
+    pygame.draw.polygon(s, (120, 90, 30), pts, 2)
+    return s
+
+
+def make_exit(left, font):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (60, 70, 82), (0, 0, TILE, TILE))
+    pygame.draw.rect(s, (110, 126, 146), (2, 2, TILE - 4, TILE - 4), border_radius=3)
+    pygame.draw.rect(s, (80, 94, 112), (8, 8, TILE - 16, TILE - 16), border_radius=3)
+    pygame.draw.rect(s, (150, 190, 220), (12, 12, TILE - 24, 18), border_radius=2)   # стекло
+    hx = TILE - 9 if left else 9
+    pygame.draw.rect(s, (230, 200, 90), (hx - 3, 34, 6, 18), border_radius=2)
+    pygame.draw.line(s, (40, 46, 56), (TILE - 1 if left else 0, 0), (TILE - 1 if left else 0, TILE), 2)
+    return s
+
+
+def make_key_icon():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.circle(s, (255, 220, 90, 55), (32, 32), 28)
+    pygame.draw.circle(s, (255, 220, 90, 40), (32, 32), 22)
+    gold, dark = (255, 214, 80), (140, 100, 20)
+    pygame.draw.circle(s, gold, (23, 32), 9)
+    pygame.draw.circle(s, (40, 30, 10), (23, 32), 4)
+    pygame.draw.circle(s, dark, (23, 32), 9, 2)
+    pygame.draw.rect(s, gold, (30, 29, 22, 6))
+    pygame.draw.rect(s, gold, (42, 35, 5, 8))
+    pygame.draw.rect(s, gold, (49, 35, 5, 6))
+    pygame.draw.rect(s, dark, (30, 29, 22, 6), 1)
+    return s
+
+
+def make_note_icon():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.circle(s, (120, 220, 255, 50), (32, 32), 28)
+    pygame.draw.circle(s, (120, 220, 255, 35), (32, 32), 22)
+    pygame.draw.rect(s, (0, 0, 0, 70), (17, 14, 32, 40), border_radius=3)
+    pygame.draw.rect(s, (246, 242, 224), (15, 11, 32, 40), border_radius=3)
+    pygame.draw.rect(s, (150, 140, 110), (15, 11, 32, 40), 2, border_radius=3)
+    for i in range(5):
+        pygame.draw.line(s, (110, 110, 140), (20, 19 + i * 6), (42, 19 + i * 6), 1)
+    pygame.draw.polygon(s, (200, 190, 160), [(47, 11), (47, 21), (37, 11)])
+    return s
+
+
+def make_glow(color, radius):
+    s = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+    for r in range(radius, 0, -3):
+        a = int(70 * (1 - r / radius) ** 1.6)
+        pygame.draw.circle(s, (color[0], color[1], color[2], a), (radius, radius), r)
+    return s
+
+
+def make_character(style, step):
+    S = 56
+    c = S // 2
+    s = pygame.Surface((S, S), pygame.SRCALPHA)
+    pygame.draw.ellipse(s, (0, 0, 0, 70), (c - 20, c - 17, 40, 36))
+    specs = {
+        "player": dict(body=(50, 190, 120), hair=(84, 52, 30), shoe=(235, 235, 240)),
+        "zavuch": dict(body=(196, 52, 62), hair=(70, 70, 82), shoe=(40, 30, 36)),
+        "physruk": dict(body=(48, 100, 205), hair=(32, 30, 30), shoe=(235, 235, 240)),
+        "guard": dict(body=(104, 116, 92), hair=(160, 160, 160), shoe=(36, 36, 30)),
+    }
+    sp = specs[style]
+    fwd = 7 if step == 0 else -7
+    for side, off in ((-1, fwd), (1, -fwd)):
+        pygame.draw.ellipse(s, sp["shoe"], (c + off - 6, c + side * 9 - 4, 12, 8))
+        pygame.draw.ellipse(s, shade(sp["shoe"], 0.5), (c + off - 6, c + side * 9 - 4, 12, 8), 1)
+    if style == "player":
+        pygame.draw.rect(s, (205, 95, 40), (c - 20, c - 11, 12, 22), border_radius=4)
+        pygame.draw.rect(s, (120, 50, 20), (c - 20, c - 11, 12, 22), 2, border_radius=4)
+    pygame.draw.ellipse(s, sp["body"], (c - 10, c - 18, 22, 36))
+    pygame.draw.ellipse(s, shade(sp["body"], 0.55), (c - 10, c - 18, 22, 36), 2)
+    for side in (-1, 1):
+        pygame.draw.circle(s, sp["body"], (c + 8, c + side * 16), 5)
+        pygame.draw.circle(s, shade(sp["body"], 0.55), (c + 8, c + side * 16), 5, 1)
+        pygame.draw.circle(s, (240, 200, 170), (c + 12, c + side * 16), 3)
+    if style == "guard":
+        pygame.draw.rect(s, (60, 60, 60), (c + 12, c + 13, 14, 7), border_radius=2)
+        pygame.draw.rect(s, (255, 240, 150), (c + 24, c + 13, 4, 7))
+    pygame.draw.circle(s, sp["hair"], (c, c), 11)
+    pygame.draw.ellipse(s, (240, 200, 170), (c + 1, c - 8, 11, 16))
+    if style == "zavuch":
+        pygame.draw.circle(s, sp["hair"], (c - 11, c), 6)
+        pygame.draw.circle(s, (20, 20, 30), (c + 8, c - 4), 2)
+        pygame.draw.circle(s, (20, 20, 30), (c + 8, c + 4), 2)
+    elif style == "physruk":
+        pygame.draw.ellipse(s, (210, 50, 50), (c - 8, c - 11, 20, 22))
+        pygame.draw.rect(s, (210, 50, 50), (c + 8, c - 8, 7, 16))
+        pygame.draw.circle(s, (255, 255, 255), (c + 6, c + 15), 2)
+    elif style == "guard":
+        pygame.draw.ellipse(s, (60, 70, 56), (c - 9, c - 11, 18, 22))
+        pygame.draw.circle(s, (20, 20, 20), (c + 8, c - 3), 2)
+        pygame.draw.circle(s, (20, 20, 20), (c + 8, c + 3), 2)
+    else:
+        pygame.draw.circle(s, (20, 20, 30), (c + 8, c - 3), 2)
+        pygame.draw.circle(s, (20, 20, 30), (c + 8, c + 3), 2)
+    return s
+
+
+_DOOR_CACHE = {}
+
+
 class Game:
     def __init__(self):
         pygame.init()
