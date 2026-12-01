@@ -946,6 +946,234 @@ class Level:
         for tx, ty in self.zones:
             surf.blit(self.assets.coats[(tx * 3 + ty) % 4], (tx * TILE - ox, ty * TILE - oy))
 
+
+#логика
+    def update(self, dt, player, game):
+        for d in self.doors.values():
+            d.update(dt)
+            if d.open_target and d.auto:
+                near = (d.center - player.pos).length() < 85
+                if not near:
+                    for tch in self.teachers:
+                        if (d.center - tch.pos).length() < 85:
+                            near = True
+                            break
+                if near:
+                    d.timer = 3.5
+                else:
+                    d.timer -= dt
+                    if d.timer <= 0:
+                        d.set_open(False)
+        for tch in self.teachers:
+            tch.update(dt, player, self, game)
+
+    def door_occupied(self, door, player):
+        if door.rect.colliderect(player.hitbox):
+            return True
+        for tch in self.teachers:
+            if door.rect.colliderect(tch.hitbox):
+                return True
+        return False
+
+
+class Player:
+    def __init__(self, x, y):
+        self.pos = pygame.math.Vector2(x, y)
+        self.hitbox = pygame.Rect(0, 0, 22, 22)
+        self.hitbox.center = (int(x), int(y))
+        self.angle = 0.0
+        self.want_angle = 0.0
+        self.speed = 235
+        self.sneaking = False
+        self.moving = False
+        self.hidden = False
+        self.noise = 0
+        self.anim = 0.0
+
+    def update(self, dt, level, keys):
+        mv = pygame.math.Vector2(0, 0)
+        if keys[pygame.K_w] or keys[pygame.K_UP]:
+            mv.y -= 1
+        if keys[pygame.K_s] or keys[pygame.K_DOWN]:
+            mv.y += 1
+        if keys[pygame.K_a] or keys[pygame.K_LEFT]:
+            mv.x -= 1
+        if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
+            mv.x += 1
+        self.sneaking = bool(keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT])
+        speed = self.speed * (0.45 if self.sneaking else 1.0)
+        self.moving = mv.length_squared() > 0
+        if self.moving:
+            mv = mv.normalize()
+            self.want_angle = math.atan2(mv.y, mv.x)
+            self.anim += dt * speed / 22.0
+        self.noise = 175 if (self.moving and not self.sneaking) else 0
+
+        self.pos.x += mv.x * speed * dt
+        self.hitbox.centerx = int(round(self.pos.x))
+        for r in level.solid_rects_near(self.hitbox):
+            if self.hitbox.colliderect(r):
+                if mv.x > 0:
+                    self.hitbox.right = r.left
+                elif mv.x < 0:
+                    self.hitbox.left = r.right
+                self.pos.x = self.hitbox.centerx
+        self.pos.y += mv.y * speed * dt
+        self.hitbox.centery = int(round(self.pos.y))
+        for r in level.solid_rects_near(self.hitbox):
+            if self.hitbox.colliderect(r):
+                if mv.y > 0:
+                    self.hitbox.bottom = r.top
+                elif mv.y < 0:
+                    self.hitbox.top = r.bottom
+                self.pos.y = self.hitbox.centery
+
+        self.hidden = False
+        for z in level.zone_rects:
+            if z.collidepoint(self.hitbox.centerx, self.hitbox.centery):
+                self.hidden = True
+                break
+        self.angle += clamp(angle_diff(self.want_angle, self.angle), -14 * dt, 14 * dt)
+
+    def draw(self, surf, assets, ox, oy):
+        frames = assets.chars["player"]
+        img = frames[int(self.anim) % 2 if self.moving else 0]
+        img = pygame.transform.rotate(img, -math.degrees(self.angle))
+        if self.hidden:
+            img.set_alpha(150)
+        surf.blit(img, img.get_rect(center=(self.hitbox.centerx - ox, self.hitbox.centery - oy)))
+
+
+class Teacher:
+    def __init__(self, level, kind, patrol_tiles):
+        cfg = TEACHER_TYPES[kind]
+        self.kind = kind
+        self.cfg = cfg
+        self.patrol = [pygame.math.Vector2(tx * TILE + TILE / 2.0, ty * TILE + TILE / 2.0)
+                       for tx, ty in patrol_tiles]
+        self.pos = pygame.math.Vector2(self.patrol[0])
+        self.hitbox = pygame.Rect(0, 0, 24, 24)
+        self.hitbox.center = (int(self.pos.x), int(self.pos.y))
+        self.idx = 1 % len(self.patrol)
+        self.angle = 0.0
+        self.want_angle = 0.0
+        self.state = "PATROL" # PATROL/CHASE/SEARCH/ STUNNED
+        self.alert = 0.0
+        self.sees = False
+        self.path = []
+        self.repath_t = 0.0
+        self.wait_t = 0.0
+        self.lose_t = 0.0
+        self.search_t = 0.0
+        self.stun_t = 0.0
+        self.hear_cd = 0.0
+        self.last_seen = pygame.math.Vector2(self.pos)
+        self.anim = 0.0
+        self.moving = False
+
+    # сервис
+    def can_trip(self):
+        return self.state in ("PATROL", "SEARCH") and self.alert < 0.25
+
+    def stun(self, duration=6.0):
+        self.state = "STUNNED"
+        self.stun_t = duration
+        self.alert = 0.0
+        self.sees = False
+        self.path = []
+
+    def set_path(self, level, goal):
+        self.path = level.find_path(self.pos, goal)
+
+    def face(self, vec):
+        if vec.length_squared() > 0.01:
+            self.want_angle = math.atan2(vec.y, vec.x)
+
+    def check_vision(self, player, level):
+        if self.state == "STUNNED" or player.hidden:
+            return False
+        v = player.pos - self.pos
+        d = v.length()
+        if d > self.cfg["radius"]:
+            return False
+        if d < 1:
+            return True
+        ang = math.atan2(v.y, v.x)
+        if abs(angle_diff(ang, self.angle)) > math.radians(self.cfg["fov"]) / 2.0:
+            return False
+        return level.line_of_sight(self.pos, player.pos)
+
+    def follow(self, dt, speed):
+        if not self.path:
+            self.moving = False
+            return
+        target = self.path[0]
+        v = target - self.pos
+        dist = v.length()
+        step = speed * dt
+        if dist <= step:
+            self.pos = pygame.math.Vector2(target)
+            self.path.pop(0)
+        else:
+            self.pos += v / dist * step
+        self.hitbox.center = (int(round(self.pos.x)), int(round(self.pos.y)))
+        self.moving = True
+        self.anim += dt * speed / 22.0
+        if dist > 0.5:
+            self.face(v)
+
+    def open_doors(self, level):
+        for d in level.doors.values():
+            if not d.locked and not d.open_target and (d.center - self.pos).length() < 70:
+                d.set_open(True, auto=True)
+
+    #обновление
+    def update(self, dt, player, level, game):
+        cfg = self.cfg
+        self.moving = False
+        if self.hear_cd > 0:
+            self.hear_cd -= dt
+        if self.state == "STUNNED":
+            self.stun_t -= dt
+            if self.stun_t <= 0:
+                self.state = "PATROL"
+                self.alert = 0.0
+                self.path = []
+            return
+
+        mult = 1.2 if game.alarm else 1.0
+        sees = self.check_vision(player, level)
+        self.sees = sees
+        self.open_doors(level)
+
+        if sees:
+            self.last_seen = pygame.math.Vector2(player.pos)
+            self.lose_t = 0.0
+            if self.state != "CHASE":
+                d = (player.pos - self.pos).length()
+                rate = (1.0 / cfg["reaction"]) * (1.8 - 1.2 * d / cfg["radius"])
+                if player.sneaking:
+                    rate *= 0.75
+                prev = self.alert
+                self.alert = min(1.0, self.alert + rate * dt)
+                if prev < 0.08 <= self.alert:
+                    game.sfx.play("ping")
+                if self.alert >= 1.0:
+                    self.state = "CHASE"
+                    self.path = []
+                    self.repath_t = 0.0
+                    game.sfx.play("alert")
+        else:
+            if self.state == "CHASE":
+                self.lose_t += dt
+                if self.lose_t > 2.0:
+                    self.state = "SEARCH"
+                    self.search_t = 4.0
+                    self.alert = 0.0
+                    self.set_path(level, self.last_seen)
+            else:
+                self.alert = max(0.0, self.alert - 0.4 * dt)
+
 class Game:
     def __init__(self):
         pygame.init()
