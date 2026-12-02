@@ -1174,6 +1174,116 @@ class Teacher:
             else:
                 self.alert = max(0.0, self.alert - 0.4 * dt)
 
+        # слух: бег шумит
+        if (self.state == "PATROL" and self.alert < 0.05 and self.hear_cd <= 0
+                and player.noise > 0):
+            d = (player.pos - self.pos).length()
+            rad = player.noise if level.line_of_sight(self.pos, player.pos) else player.noise * 0.55
+            if d < rad:
+                self.state = "SEARCH"
+                self.search_t = 3.5
+                self.hear_cd = 6.0
+                self.set_path(level, player.pos)
+                game.sfx.play("ping")
+
+        turn = 10.0 if self.state == "CHASE" else 6.0
+        if self.state == "CHASE":
+            goal = player.pos if sees else self.last_seen
+            self.repath_t -= dt
+            if self.repath_t <= 0 or not self.path:
+                self.set_path(level, goal)
+                self.repath_t = 0.3
+            self.follow(dt, cfg["chase"] * mult)
+        elif self.alert > 0.08:
+            self.face(self.last_seen - self.pos) # замер и присматривается
+        elif self.state == "SEARCH":
+            if self.path:
+                self.follow(dt, cfg["speed"] * 1.15 * mult)
+            else:
+                self.search_t -= dt
+                self.want_angle = self.angle + math.sin(self.anim * 1.0 + self.search_t * 2.4) * 1.2
+                self.anim += dt
+                if self.search_t <= 0:
+                    self.state = "PATROL"
+                    self.path = []
+        else:
+            if self.wait_t > 0:
+                self.wait_t -= dt
+            else:
+                if not self.path:
+                    tgt = self.patrol[self.idx]
+                    if (tgt - self.pos).length() < 8:
+                        self.idx = (self.idx + 1) % len(self.patrol)
+                        self.wait_t = cfg["wait"]
+                    else:
+                        self.set_path(level, tgt)
+                        if not self.path:
+                            self.idx = (self.idx + 1) % len(self.patrol)
+                self.follow(dt, cfg["speed"] * mult)
+        self.angle += clamp(angle_diff(self.want_angle, self.angle), -turn * dt, turn * dt)
+
+    # ---- отрисовка -------------------------------------------------------
+    def cone_points(self, level, ox, oy):
+        fov = math.radians(self.cfg["fov"])
+        radius = self.cfg["radius"]
+        rays = 34
+        pts = [(self.pos.x - ox, self.pos.y - oy)]
+        inner = [(self.pos.x - ox, self.pos.y - oy)]
+        for i in range(rays + 1):
+            a = self.angle - fov / 2.0 + fov * i / rays
+            cx, cy = math.cos(a), math.sin(a)
+            dist = radius
+            t = 6.0
+            while t <= radius:
+                if level.blocks_vision(tile_of(self.pos.x + cx * t), tile_of(self.pos.y + cy * t)):
+                    dist = t - 4
+                    break
+                t += 6.0
+            pts.append((self.pos.x + cx * dist - ox, self.pos.y + cy * dist - oy))
+            inner.append((self.pos.x + cx * dist * 0.55 - ox, self.pos.y + cy * dist * 0.55 - oy))
+        return pts, inner
+
+    def draw_cone(self, overlay, level, ox, oy):
+        if self.state == "STUNNED":
+            return
+        pts, inner = self.cone_points(level, ox, oy)
+        if self.state == "CHASE":
+            base, a = (255, 40, 40), 70
+        else:
+            base = mix((255, 245, 120), (255, 120, 40), clamp(self.alert * 1.2, 0, 1))
+            a = 52 + int(self.alert * 30)
+        pygame.draw.polygon(overlay, (base[0], base[1], base[2], a), ipts(pts))
+        pygame.draw.polygon(overlay, (base[0], base[1], base[2], int(a * 1.5)), ipts(inner))
+
+    def draw(self, surf, assets, ox, oy, t):
+        frames = assets.chars[self.cfg_style()]
+        img = frames[int(self.anim) % 2 if self.moving else 0]
+        img = pygame.transform.rotate(img, -math.degrees(self.angle))
+        if self.state == "STUNNED":
+            img.set_alpha(150)
+        cx, cy = self.hitbox.centerx - ox, self.hitbox.centery - oy
+        surf.blit(img, img.get_rect(center=(cx, cy)))
+        if self.state == "STUNNED":
+            for i in range(3):
+                a = t * 4 + i * 2.09
+                pygame.draw.circle(surf, (255, 230, 90), (int(cx + math.cos(a) * 15), int(cy - 20 + math.sin(a) * 5)), 3)
+
+    def cfg_style(self):
+        return self.kind
+
+    def draw_icon(self, surf, assets, ox, oy, t):
+        cx, cy = self.hitbox.centerx - ox, self.hitbox.centery - oy
+        if self.state == "CHASE":
+            txt, col = "!", (255, 70, 70)
+        elif self.alert > 0.08 or (self.state == "SEARCH" and self.search_t > 0):
+            txt, col = "?", (255, 210, 70)
+        else:
+            return
+        bob = math.sin(t * 10) * 2
+        blit_text(surf, assets.fonts["icon"], txt, col, (cx, cy - 36 + bob), "center")
+
+
+
 class Game:
     def __init__(self):
         pygame.init()
