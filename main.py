@@ -23,6 +23,7 @@ SOLID_CHARS = "#BCX"            # стены, парты, колонны, вых
 FONT_NAMES = "segoeui,arial,helvetica,dejavusans,liberationsans,notosans,freesans"
 
 
+
 # Утилиты
 def clamp(v, lo, hi):
     return lo if v < lo else hi if v > hi else v
@@ -44,6 +45,7 @@ def angle_diff(a, b):
 
 def ipts(points):
     return [(int(round(x)), int(round(y))) for x, y in points]
+
 
 def tile_of(v):
     return int(v // TILE)
@@ -111,6 +113,7 @@ class MapBuilder:
 
     def rows(self):
         return ["".join(r) for r in self.g]
+
 
 def floor3():
     b = MapBuilder(30, 16)
@@ -332,6 +335,8 @@ class Sfx:
                 self.sounds[name].play()
             except Exception:
                 pass
+
+
 
 # Текстуры (процедурные)
 THEMES = [
@@ -571,6 +576,7 @@ def make_character(style, step):
 
 _DOOR_CACHE = {}
 
+
 def render_door(angle_deg, locked, vertical):
     key = (int(angle_deg // 5), bool(locked), bool(vertical))
     if key in _DOOR_CACHE:
@@ -772,7 +778,7 @@ class Level:
         self.teachers = [Teacher(self, t["kind"], t["patrol"]) for t in data["teachers"]]
         self.static = self._build_static()
 
-    #карта
+    # ---- карта -----------------------------------------------------------
     def ch(self, tx, ty):
         if 0 <= ty < self.h and 0 <= tx < self.w:
             return self.rows[ty][tx]
@@ -946,8 +952,7 @@ class Level:
         for tx, ty in self.zones:
             surf.blit(self.assets.coats[(tx * 3 + ty) % 4], (tx * TILE - ox, ty * TILE - oy))
 
-
-#логика
+    #логика
     def update(self, dt, player, game):
         for d in self.doors.values():
             d.update(dt)
@@ -1284,6 +1289,7 @@ class Teacher:
 
 
 
+# Игра
 class Game:
     def __init__(self):
         pygame.init()
@@ -2058,7 +2064,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-def tile_of(v):
-    return int(v // TILE)
