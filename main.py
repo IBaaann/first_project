@@ -3,23 +3,23 @@ import math
 import random
 import array
 from collections import deque
+
 import pygame
 
 
-# Константы
 SW, SH = 1280, 720
 FPS = 60
 TILE = 64
 GAME_TITLE = "MY TYPICAL SCHOOL DAY"
 GAME_SUBTITLE = "Мой обычный день в школе"
-CLOCK_START = 23 * 60 + 40      # 23:40
-CLOCK_SPEED = 7.5               # игровых секунд за 1 реальную
+CLOCK_START = 23 * 60 + 40# 23:40
+CLOCK_SPEED = 7.5# игровых секунд за 1 реальную
 NOTES_NEEDED = 3
 
 BG_COLOR = (12, 14, 22)
 GOLD = (255, 205, 100)
 WHITE = (240, 240, 245)
-SOLID_CHARS = "#BCX"            # стены, парты, колонны, выход
+SOLID_CHARS = "#BCX" # стены, парты, колонны, выход
 FONT_NAMES = "segoeui,arial,helvetica,dejavusans,liberationsans,notosans,freesans"
 
 
@@ -38,7 +38,7 @@ def mix(c1, c2, t):
             int(c1[1] + (c2[1] - c1[1]) * t),
             int(c1[2] + (c2[2] - c1[2]) * t))
 
-
+#разница углов
 def angle_diff(a, b):
     return (a - b + math.pi) % (2 * math.pi) - math.pi
 
@@ -90,10 +90,10 @@ def panel(surf, rect, color=(10, 14, 28, 190), border=(255, 255, 255, 40), radiu
 
 
 # Символы карты:
-# #--стена, .--пол,  B--парта,  C--колонна,
-#  D--дверь,  L--запертая дверь (нужен ключ),
-#  S--укрытие (куртки/тень),  k--ключ,  n--страница журнала,
-#  P--старт игрока, ^--лестница вверх, v--лестница вниз, X--главный выход
+#  #--стена  .--пол  B--парта  C--колонна
+#  D--дверь  L--запертая дверь (нужен ключ)
+#  S--укрытие (куртки/тень)  k--ключ  n--страница журнала
+#  P--старт игрока ^--лестница вверх v--лестница вниз X--главный выход
 class MapBuilder:
     def __init__(self, w, h):
         self.w, self.h = w, h
@@ -155,12 +155,12 @@ def floor3():
 
 def floor2():
     b = MapBuilder(32, 16)
-    b.room(1, 1, 30, 3)# верхний коридор
-    b.room(1, 5, 10, 10)# столовая
-    b.room(12, 5, 20, 10)# склад
-    b.room(22, 5, 30, 10)# раздевалка спортзала
-    b.room(1, 12, 19, 14)# нижний коридор (левая часть)
-    b.room(21, 12, 30, 14)# лестничный холл
+    b.room(1, 1, 30, 3) # верхний коридор
+    b.room(1, 5, 10, 10) # столовая
+    b.room(12, 5, 20, 10) # склад
+    b.room(22, 5, 30, 10) # раздевалка спортзала
+    b.room(1, 12, 19, 14) # нижний коридор (левая часть)
+    b.room(21, 12, 30, 14) # лестничный холл
     b.many([(6, 4), (16, 4), (26, 4), (6, 11), (16, 11), (11, 8), (21, 8)], "D")
     b.put(20, 13, "L")
     b.many([(3, 7), (4, 7), (8, 7), (9, 7), (3, 9), (4, 9), (8, 9), (9, 9)], "B")
@@ -191,11 +191,11 @@ def floor2():
 
 def floor1():
     b = MapBuilder(32, 16)
-    b.room(10, 1, 21, 14)# холл
-    b.room(1, 1, 8, 7)# гардероб
-    b.room(1, 9, 8, 14)# туалеты
+    b.room(10, 1, 21, 14) # холл
+    b.room(1, 1, 8, 7) # гардероб
+    b.room(1, 9, 8, 14) # туалеты
     b.room(23, 1, 30, 6) # сторожка
-    b.room(23, 8, 30, 14)# кабинет директора
+    b.room(23, 8, 30, 14) # кабинет директора
     b.many([(9, 4), (9, 11), (22, 11)], "D")
     b.put(22, 3, "L")
     b.many([(12, 5), (19, 5), (12, 10), (19, 10), (15, 7), (16, 7)], "C")
@@ -226,10 +226,27 @@ def floor1():
     )
 
 
-FLOORS = [floor3, floor2, floor1]
+def floor_arena():
+    b = MapBuilder(19, 10)
+    b.room(1, 1, 17, 8)
+    b.many([(4, 3), (5, 3), (12, 3), (13, 3), (4, 6), (5, 6), (12, 6), (13, 6)], "B")
+    b.many([(8, 9), (9, 9)], "X")
+    b.put(9, 7, "P")
+    return dict(
+        rows=b.rows(), theme=3,
+        name="ФИНАЛ", subtitle="Столовая · тётя Света",
+        labels=[(1, 1, "Столовая")],
+        teachers=[], boss=(9, 2),
+        obj_find="Подбирай петарды (E) и бросай в повариху: левая кнопка мыши или F. Уворачивайся от еды!",
+        obj_done="Повариха повержена! Беги к выходу!",
+    )
+
+
+FLOORS = [floor3, floor2, floor1, floor_arena]
+ARENA_IDX = 3
 
 TEACHER_TYPES = {
-    "zavuch": dict(name="Зам. директора - Владлена Леонидовна", speed=92, chase=190, fov=62, radius=300, reaction=0.65,
+    "zavuch": dict(name="Зам. Директора - Владлена Леонидовна", speed=92, chase=190, fov=62, radius=300, reaction=0.65,
                    wait=0.9, quote="— Ваня?! Ты что тут делаешь ночью?! Мне монопинисуально почему ты здесь, беги кабанчиком ко мне в кабинет!"),
     "physruk": dict(name="Физрук", speed=108, chase=212, fov=70, radius=270, reaction=0.55,
                     wait=0.5, quote="— Попался! Двадцать отжиманий и объяснительная!"),
@@ -251,7 +268,19 @@ INTRO_SLIDES = [
              "и не попадайся в свет фонарей.\n\nТри страницы. Один выход."),
 ]
 
+BOSS_INTRO_SLIDES = [
+    ("СТОЛОВАЯ", "Главный выход — через столовую. Ты осторожно толкаешь дверь… "
+                 "и под потолком вспыхивает свет."),
+    ("ТЁТЯ ГАЛЯ", "Посреди зала стоит повариха тётя Света — размером с холодильник, "
+                  "с половником наперевес.\n\n— Я всё слышала, Ванёк. Ответы к билетам "
+                  "передавали в моих пирожках. Три страницы останутся здесь — вместе с тобой!"),
+    ("ПЕТАРДЫ", "На полу — забытые после бала петарды. Подбирай их (E) и бросай в повариху: "
+                "левая кнопка мыши или F. Уворачивайся от котлет, каши, макарон и компота!"),
+]
+
 ENDING_SLIDES = [
+    ("ТИШИНА", "Последняя петарда хлопает — и тётя Света садится прямо в кастрюлю с компотом.\n\n"
+               "— Ладно, ладно… сдаюсь, — бурчит она. — Иди уже. Путь свободен."),
     ("РАССВЕТ", "Ты наваливаешься на тяжёлую дверь главного входа. Холодный воздух, "
                 "снег, первые лучи солнца. Три страницы журнала жгут карман."),
     ("НА КРЫЛЬЦЕ", "У ступенек стоит Ирина Петровна — завуч. Та самая, от которой ты "
@@ -259,14 +288,14 @@ ENDING_SLIDES = [
     ("ПРАВДА", "— Молодец, Ваня. Записку оставила я. Кто-то продаёт экзамены, а я не "
                "знала, кому верить. Мне был нужен свидетель, которого никто не заметит. "
                "Я ходила с фонарём, чтобы виновные думали, что школа пуста."),
-    ("ФИНАЛ", "Страницы ведут к физруку Борису Сергеевичу и сторожу Михалычу, который "
-              "«не умеет читать», зато отлично считает деньги.\n\nЭкзамен отменён, "
+    ("ФИНАЛ", "Страницы ведут к физруку Борису Сергеевичу, сторожу Михалычу, который "
+              "«не умеет читать», зато отлично считает деньги, и поварихе тёте Свете.\n\nЭкзамен отменён, "
               "а тебе поставили «отлично» по физике — за ночную практику по скрытности."),
 ]
 
 
 
-# Звук (синтез)
+# Звук
 class Sfx:
     def __init__(self):
         self.enabled = False
@@ -285,7 +314,6 @@ class Sfx:
             self.enabled = False
 
     def _tone(self, segments, vol=0.35):
-        
         data = array.array("h")
         rnd = random.Random(7)
         phase = 0.0
@@ -326,6 +354,10 @@ class Sfx:
         self.sounds["stairs"] = self._tone([(300, 500, 0.25, "sine")], 0.3)
         self.sounds["caught"] = self._tone([(600, 120, 0.5, "saw")], 0.35)
         self.sounds["menu"] = self._tone([(740, 740, 0.05, "sine")], 0.25)
+        self.sounds["throw"] = self._tone([(420, 900, 0.1, "sine")], 0.25)
+        self.sounds["boom"] = self._tone([(160, 40, 0.4, "noise"), (90, 40, 0.2, "sine")], 0.5)
+        self.sounds["hurt"] = self._tone([(320, 90, 0.22, "saw")], 0.35)
+        self.sounds["splat"] = self._tone([(220, 110, 0.08, "noise")], 0.18)
         self.sounds["win"] = self._tone([(523, 523, 0.15, "sine"), (659, 659, 0.15, "sine"),
                                          (784, 784, 0.15, "sine"), (1047, 1047, 0.4, "sine")], 0.4)
 
@@ -338,11 +370,12 @@ class Sfx:
 
 
 
-# Текстуры (процедурные)
+# Текстуры
 THEMES = [
     {"kind": "parquet", "a": (138, 98, 62), "wall": (74, 80, 108)},
     {"kind": "lino", "a": (96, 128, 116), "b": (82, 112, 102), "wall": (84, 100, 96)},
     {"kind": "marble", "a": (190, 184, 168), "b": (134, 130, 124), "wall": (108, 90, 86)},
+    {"kind": "lino", "a": (206, 214, 220), "b": (180, 194, 206), "wall": (98, 108, 122)},
 ]
 
 
@@ -574,6 +607,93 @@ def make_character(style, step):
     return s
 
 
+def make_boss_sprite():
+    S = 132
+    c = S // 2
+    s = pygame.Surface((S, S), pygame.SRCALPHA)
+    pygame.draw.ellipse(s, (0, 0, 0, 80), (c - 54, c - 50, 108, 104))
+    for side in (-1, 1):
+        pygame.draw.circle(s, (238, 238, 244), (c + 14, c + side * 40), 16)
+        pygame.draw.circle(s, (180, 180, 196), (c + 14, c + side * 40), 16, 2)
+        pygame.draw.circle(s, (232, 172, 150), (c + 30, c + side * 43), 9)
+    pygame.draw.line(s, (130, 130, 144), (c + 32, c + 43), (c + 60, c + 43), 5)
+    pygame.draw.circle(s, (176, 176, 190), (c + 64, c + 43), 10)
+    pygame.draw.circle(s, (110, 110, 124), (c + 64, c + 43), 10, 2)
+    pygame.draw.ellipse(s, (214, 88, 120), (c - 38, c - 50, 78, 100))
+    pygame.draw.ellipse(s, (120, 36, 62), (c - 38, c - 50, 78, 100), 3)
+    pygame.draw.ellipse(s, (246, 246, 250), (c - 16, c - 38, 46, 76))
+    pygame.draw.ellipse(s, (196, 196, 210), (c - 16, c - 38, 46, 76), 2)
+    pygame.draw.line(s, (200, 200, 214), (c + 4, c - 32), (c + 4, c + 32), 1)
+    pygame.draw.circle(s, (236, 182, 162), (c + 18, c), 21)
+    for side in (-1, 1):
+        pygame.draw.circle(s, (240, 120, 124), (c + 30, c + side * 10), 5)
+        pygame.draw.circle(s, (30, 24, 24), (c + 31, c + side * 6), 2)
+    pygame.draw.line(s, (150, 40, 50), (c + 36, c - 4), (c + 36, c + 4), 2)
+    for k in range(8):
+        a = k * math.pi / 4.0
+        pygame.draw.circle(s, (252, 252, 255), (int(c + 2 + math.cos(a) * 20), int(c + math.sin(a) * 20)), 8)
+        pygame.draw.circle(s, (214, 214, 226), (int(c + 2 + math.cos(a) * 20), int(c + math.sin(a) * 20)), 8, 1)
+    pygame.draw.circle(s, (252, 252, 255), (c + 2, c), 20)
+    pygame.draw.circle(s, (214, 214, 226), (c + 2, c), 20, 2)
+    return s
+
+
+def make_food(kind):
+    S = 44
+    c = S // 2
+    s = pygame.Surface((S, S), pygame.SRCALPHA)
+    if kind == "cutlet":
+        pygame.draw.ellipse(s, (96, 58, 24), (5, 9, 34, 26))
+        pygame.draw.ellipse(s, (170, 104, 46), (7, 11, 30, 22))
+        for i in range(7):
+            pygame.draw.circle(s, (206, 140, 70), (12 + (i * 7) % 22, 15 + (i * 5) % 14), 2)
+    elif kind == "plate":
+        pygame.draw.circle(s, (250, 250, 255), (c, c), 20)
+        pygame.draw.circle(s, (170, 176, 196), (c, c), 20, 2)
+        pygame.draw.circle(s, (226, 228, 240), (c, c), 14)
+        pygame.draw.circle(s, (242, 218, 150), (c, c), 10)
+        pygame.draw.circle(s, (255, 240, 120), (c + 2, c - 2), 3)
+    elif kind == "pasta":
+        for i in range(6):
+            y = 10 + i * 5
+            pygame.draw.line(s, (240, 210, 110), (6, y), (22, y + 6), 3)
+            pygame.draw.line(s, (240, 210, 110), (22, y + 6), (38, y), 3)
+        for i in range(4):
+            pygame.draw.circle(s, (200, 60, 40), (10 + i * 8, 14 + (i * 9) % 16), 3)
+    else:   # compote
+        pygame.draw.circle(s, (210, 232, 255), (c, c), 17)
+        pygame.draw.circle(s, (120, 150, 190), (c, c), 17, 2)
+        pygame.draw.circle(s, (150, 36, 84), (c, c), 13)
+        for pt in ((15, 17), (26, 24), (19, 28)):
+            pygame.draw.circle(s, (224, 44, 64), pt, 3)
+        pygame.draw.circle(s, (255, 255, 255), (c - 6, c - 7), 3)
+    return s
+
+
+def make_cracker_icon():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.circle(s, (255, 130, 60, 55), (32, 32), 28)
+    pygame.draw.circle(s, (255, 130, 60, 40), (32, 32), 22)
+    pygame.draw.line(s, (120, 20, 20), (21, 47), (41, 23), 11)
+    pygame.draw.line(s, (214, 44, 44), (21, 47), (41, 23), 8)
+    for k in range(3):
+        px, py = 25 + k * 6, 42 - k * 8
+        pygame.draw.line(s, (240, 210, 70), (px - 3, py - 2), (px + 3, py + 2), 2)
+    pygame.draw.line(s, (60, 60, 60), (41, 23), (46, 15), 2)
+    pygame.draw.circle(s, (255, 236, 130), (47, 13), 4)
+    pygame.draw.circle(s, (255, 150, 60), (47, 13), 4, 1)
+    return s
+
+
+def draw_heart(surf, cx, cy, size, color):
+    r = int(size * 0.27)
+    pygame.draw.circle(surf, color, (int(cx - size * 0.25), int(cy - size * 0.12)), r)
+    pygame.draw.circle(surf, color, (int(cx + size * 0.25), int(cy - size * 0.12)), r)
+    pygame.draw.polygon(surf, color, ipts([(cx - size * 0.5, cy - size * 0.02),
+                                           (cx + size * 0.5, cy - size * 0.02),
+                                           (cx, cy + size * 0.5)]))
+
+
 _DOOR_CACHE = {}
 
 
@@ -655,11 +775,25 @@ class Assets:
         for i in range(14):
             pygame.draw.line(self.shadow_top, (0, 0, 0, int(95 * (1 - i / 14.0))), (0, i), (TILE, i))
         self.shadow_left = pygame.transform.rotate(self.shadow_top, 90)
+        self.boss_sprite = make_boss_sprite()
+        self.food = {k: make_food(k) for k in ("cutlet", "plate", "pasta", "compote")}
+        self.cracker_icon = make_cracker_icon()
+        self.cracker_small = pygame.transform.smoothscale(self.cracker_icon, (36, 36))
+        self.rot_cache = {}
         self.vignette = self._vignette()
         self.red = pygame.Surface((SW, SH))
         self.red.fill((255, 20, 20))
         self.black = pygame.Surface((SW, SH))
         self.black.fill((0, 0, 0))
+
+    def rotated(self, key, img, deg):
+        q = int(round(deg / 15.0)) % 24
+        k = (key, q)
+        r = self.rot_cache.get(k)
+        if r is None:
+            r = pygame.transform.rotate(img, q * 15)
+            self.rot_cache[k] = r
+        return r
 
     def _vignette(self):
         s = pygame.Surface((SW, SH), pygame.SRCALPHA)
@@ -684,7 +818,7 @@ class Door:
         self.locked = locked
         self.open_target = False
         self.openness = 0.0
-        self.auto = False  # открыта учителем: закроется сама
+        self.auto = False # открыта учителем: закроется сама
         self.timer = 0.0
 
     def solid(self):
@@ -723,7 +857,6 @@ class Stair:
 
 
 class Progress:
-    
     def __init__(self):
         self.collected = set()
         self.unlocked = set()
@@ -776,9 +909,13 @@ class Level:
             self.spawn = pygame.math.Vector2(self.stairs[0].center)
         self.zone_rects = [pygame.Rect(tx * TILE, ty * TILE, TILE, TILE) for tx, ty in self.zones]
         self.teachers = [Teacher(self, t["kind"], t["patrol"]) for t in data["teachers"]]
+        self.boss = None
+        if data.get("boss"):
+            self.boss = Boss(self, pygame.math.Vector2(data["boss"][0] * TILE + TILE // 2,
+                                                       data["boss"][1] * TILE + TILE // 2))
         self.static = self._build_static()
 
-    # ---- карта -----------------------------------------------------------
+    #карта
     def ch(self, tx, ty):
         if 0 <= ty < self.h and 0 <= tx < self.w:
             return self.rows[ty][tx]
@@ -971,6 +1108,8 @@ class Level:
                         d.set_open(False)
         for tch in self.teachers:
             tch.update(dt, player, self, game)
+        if self.boss is not None:
+            self.boss.update(dt, player, self, game)
 
     def door_occupied(self, door, player):
         if door.rect.colliderect(player.hitbox):
@@ -994,8 +1133,16 @@ class Player:
         self.hidden = False
         self.noise = 0
         self.anim = 0.0
+        self.hp = 5
+        self.inv = 0.0
+        self.cracks = 0
+        self.throw_cd = 0.0
 
     def update(self, dt, level, keys):
+        if self.inv > 0:
+            self.inv -= dt
+        if self.throw_cd > 0:
+            self.throw_cd -= dt
         mv = pygame.math.Vector2(0, 0)
         if keys[pygame.K_w] or keys[pygame.K_UP]:
             mv.y -= 1
@@ -1046,6 +1193,8 @@ class Player:
         img = pygame.transform.rotate(img, -math.degrees(self.angle))
         if self.hidden:
             img.set_alpha(150)
+        elif self.inv > 0 and int(self.inv * 14) % 2 == 0:
+            img.set_alpha(90)
         surf.blit(img, img.get_rect(center=(self.hitbox.centerx - ox, self.hitbox.centery - oy)))
 
 
@@ -1062,7 +1211,7 @@ class Teacher:
         self.idx = 1 % len(self.patrol)
         self.angle = 0.0
         self.want_angle = 0.0
-        self.state = "PATROL" # PATROL/CHASE/SEARCH/ STUNNED
+        self.state = "PATROL"# PATROL/CHASE/SEARCH/STUNNED
         self.alert = 0.0
         self.sees = False
         self.path = []
@@ -1076,7 +1225,7 @@ class Teacher:
         self.anim = 0.0
         self.moving = False
 
-    # сервис
+    #сервис
     def can_trip(self):
         return self.state in ("PATROL", "SEARCH") and self.alert < 0.25
 
@@ -1200,7 +1349,7 @@ class Teacher:
                 self.repath_t = 0.3
             self.follow(dt, cfg["chase"] * mult)
         elif self.alert > 0.08:
-            self.face(self.last_seen - self.pos) # замер и присматривается
+            self.face(self.last_seen - self.pos)# замер и присматривается
         elif self.state == "SEARCH":
             if self.path:
                 self.follow(dt, cfg["speed"] * 1.15 * mult)
@@ -1227,7 +1376,7 @@ class Teacher:
                 self.follow(dt, cfg["speed"] * mult)
         self.angle += clamp(angle_diff(self.want_angle, self.angle), -turn * dt, turn * dt)
 
-    # ---- отрисовка -------------------------------------------------------
+    #отрисовка
     def cone_points(self, level, ox, oy):
         fov = math.radians(self.cfg["fov"])
         radius = self.cfg["radius"]
@@ -1289,6 +1438,384 @@ class Teacher:
 
 
 
+# Финальный босс: повариха Света
+FOOD_KINDS = {
+    "cutlet": dict(speed=380, r=11, color=(170, 104, 46)),
+    "plate": dict(speed=300, r=15, color=(242, 218, 150)),
+    "pasta": dict(speed=430, r=10, color=(240, 210, 110)),
+    "compote": dict(speed=280, r=13, color=(180, 40, 84)),
+}
+BOSS_NAME = "ТЁТЯ СВЕТА · ПОВАРИХА"
+CRACKER_SPEED = 560
+CRACKER_RANGE = 760
+CRACKER_DAMAGE = 30
+
+
+class Food:
+    def __init__(self, kind, pos, ang):
+        cfg = FOOD_KINDS[kind]
+        self.kind = kind
+        self.r = cfg["r"]
+        self.pos = pygame.math.Vector2(pos)
+        self.vel = pygame.math.Vector2(math.cos(ang), math.sin(ang)) * cfg["speed"]
+        self.spin = random.uniform(0, 6.28)
+        self.spin_v = random.uniform(-9, 9)
+        self.age = 0.0
+
+
+class Cracker:
+    def __init__(self, pos, target):
+        self.pos = pygame.math.Vector2(pos)
+        d = pygame.math.Vector2(target.x - pos.x, target.y - pos.y)
+        dist = d.length()
+        if dist < 1:
+            self.dir = pygame.math.Vector2(1, 0)
+            dist = 0.0
+        else:
+            self.dir = d / dist
+        self.left = min(dist, CRACKER_RANGE)
+        self.trail = 0.0
+
+
+class Boss:
+    def __init__(self, level, pos):
+        self.pos = pygame.math.Vector2(pos)
+        self.vel = pygame.math.Vector2(0, 0)
+        self.hitbox = pygame.Rect(0, 0, 60, 60)
+        self.hitbox.center = (int(pos.x), int(pos.y))
+        self.radius = 34
+        self.max_hp = 450
+        self.hp = self.max_hp
+        self.phase = 1
+        self.dead = False
+        self.cleared = False
+        self.dead_t = 0.0
+        self.angle = math.pi / 2
+        self.cfg = dict(name="Повариха тётя Света",
+                        quote="— Садись, отощал совсем! Сейчас я тебя накормлю…")
+        self.attack_t = 2.2
+        self.wind = 0.0
+        self.pattern = "aimed"
+        self.rage_t = 0.0
+        self.flash = 0.0
+        self.strafe = 1
+        self.strafe_t = 2.5
+        self.age = 0.0
+        self.anim = 0.0
+        self.spawn_t = 2.0
+        self.pickups = [pygame.math.Vector2(2 * TILE + 32, 8 * TILE + 32),
+                        pygame.math.Vector2(16 * TILE + 32, 8 * TILE + 32),
+                        pygame.math.Vector2(9 * TILE + 32, 5 * TILE + 32)]
+        self.foods = []
+        self.crackers = []
+        self.particles = []
+        self.effects = []
+        self.game = None
+
+    # вспомогательное
+    def burst(self, pos, color, n, speed=160, life=0.5, size=4):
+        for _ in range(n):
+            a = random.uniform(0, 6.283)
+            v = random.uniform(speed * 0.3, speed)
+            self.particles.append([pos.x, pos.y, math.cos(a) * v, math.sin(a) * v,
+                                   0.0, random.uniform(life * 0.6, life), color, size])
+
+    def update_fx(self, dt):
+        for p in self.particles:
+            p[0] += p[2] * dt
+            p[1] += p[3] * dt
+            p[2] *= 0.94
+            p[3] *= 0.94
+            p[4] += dt
+        self.particles = [p for p in self.particles if p[4] < p[5]]
+        for e in self.effects:
+            e[1] += dt
+        self.effects = [e for e in self.effects if e[1] < 0.5]
+
+    def throw(self, origin, target):
+        self.crackers.append(Cracker(origin, target))
+
+    def explode(self, pos):
+        g = self.game
+        self.effects.append([pygame.math.Vector2(pos), 0.0])
+        self.burst(pos, (255, 190, 70), 22, 260, 0.6, 4)
+        self.burst(pos, (255, 90, 40), 10, 160, 0.5, 5)
+        if g is not None:
+            g.sfx.play("boom")
+            g.shake = max(g.shake, 0.22)
+        keep = []
+        for f in self.foods:
+            if (f.pos - pos).length() > 95:
+                keep.append(f)
+            else:
+                self.burst(f.pos, FOOD_KINDS[f.kind]["color"], 5, 120, 0.4, 3)
+        self.foods = keep
+        if self.dead:
+            return
+        d = (self.pos - pos).length()
+        dmg = 0
+        if d <= self.radius + 26:
+            dmg = CRACKER_DAMAGE
+        elif d <= self.radius + 80:
+            dmg = CRACKER_DAMAGE // 2
+        if dmg:
+            self.hp = max(0, self.hp - dmg)
+            self.flash = 0.18
+            self.burst(self.pos, (255, 255, 255), 8, 140, 0.35, 4)
+            if self.hp <= 0:
+                self.die()
+
+    def die(self):
+        self.dead = True
+        self.dead_t = 0.0
+        self.wind = 0.0
+        self.foods = []
+        self.crackers = []
+        self.pickups = []
+        for _ in range(4):
+            self.burst(self.pos, random.choice([(255, 200, 80), (255, 120, 120), (255, 255, 255)]), 20, 300, 0.9, 5)
+        self.effects.append([pygame.math.Vector2(self.pos), 0.0])
+        if self.game is not None:
+            self.game.sfx.play("win")
+            self.game.shake = 0.7
+            self.game.toast("Повариха повержена!", GOLD)
+
+    def pick_pattern(self):
+        if self.phase == 1:
+            return random.choice(["aimed", "aimed", "aimed", "fan3"])
+        if self.phase == 2:
+            return random.choice(["aimed", "fan3", "fan3", "ring"])
+        return random.choice(["fan5", "ring", "ring", "aimed2"])
+
+    def fire(self, player):
+        v = player.pos - self.pos
+        base = math.atan2(v.y, v.x) if v.length_squared() > 1 else self.angle
+        kinds = list(FOOD_KINDS.keys())
+        origin = self.pos + pygame.math.Vector2(math.cos(base), math.sin(base)) * 40
+        pat = self.pattern
+        if pat == "aimed":
+            angs = [base]
+        elif pat == "aimed2":
+            angs = [base - 0.1, base + 0.1]
+        elif pat == "fan3":
+            angs = [base - 0.3, base, base + 0.3]
+        elif pat == "fan5":
+            angs = [base + 0.3 * k for k in (-2, -1, 0, 1, 2)]
+        else:
+            n = 10 if self.phase == 2 else 14
+            off = random.uniform(0, 6.283)
+            for i in range(n):
+                kind = "plate" if i % 2 == 0 else "compote"
+                self.foods.append(Food(kind, self.pos, off + 6.283 * i / n))
+            angs = []
+            origin = None
+        for a in angs:
+            self.foods.append(Food(random.choice(kinds), origin, a))
+        if self.game is not None:
+            self.game.sfx.play("throw")
+
+    def move_axis(self, level, step):
+        self.pos.x += step.x
+        self.hitbox.centerx = int(round(self.pos.x))
+        for r in level.solid_rects_near(self.hitbox):
+            if self.hitbox.colliderect(r):
+                if step.x > 0:
+                    self.hitbox.right = r.left
+                elif step.x < 0:
+                    self.hitbox.left = r.right
+                self.pos.x = self.hitbox.centerx
+        self.pos.y += step.y
+        self.hitbox.centery = int(round(self.pos.y))
+        for r in level.solid_rects_near(self.hitbox):
+            if self.hitbox.colliderect(r):
+                if step.y > 0:
+                    self.hitbox.bottom = r.top
+                elif step.y < 0:
+                    self.hitbox.top = r.bottom
+                self.pos.y = self.hitbox.centery
+
+    #обновление
+    def update(self, dt, player, level, game):
+        self.game = game
+        self.age += dt
+        self.anim += dt
+        self.update_fx(dt)
+        if self.flash > 0:
+            self.flash -= dt
+        if self.dead:
+            self.dead_t += dt
+            if self.dead_t > 2.0 and not self.cleared:
+                self.cleared = True
+                game.toast("Путь свободен — беги к выходу!", (150, 255, 170))
+            self.update_crackers(dt, level)
+            return
+
+        ratio = self.hp / float(self.max_hp)
+        ph = 1 if ratio > 0.66 else (2 if ratio > 0.33 else 3)
+        if ph != self.phase:
+            self.phase = ph
+            self.rage_t = 1.0
+            self.wind = 0.0
+            self.attack_t = max(self.attack_t, 1.2)
+            game.shake = 0.4
+            game.toast("Повариха в ярости!" if ph == 2 else "Тётя Света вышла из себя!", (255, 150, 120))
+
+        # подброс петарды
+        self.spawn_t -= dt
+        if len(self.pickups) < 3 and self.spawn_t <= 0:
+            for _ in range(40):
+                tx = random.randint(1, level.w - 2)
+                ty = random.randint(1, level.h - 2)
+                if level.ch(tx, ty) not in ".P":
+                    continue
+                c = pygame.math.Vector2(tx * TILE + TILE / 2.0, ty * TILE + TILE / 2.0)
+                if (c - player.pos).length() < 110 or (c - self.pos).length() < 100:
+                    continue
+                if any((c - q).length() < 80 for q in self.pickups):
+                    continue
+                self.pickups.append(c)
+                break
+            self.spawn_t = 2.0
+
+        # движение
+        v = player.pos - self.pos
+        d = v.length()
+        if d < 1:
+            d = 1.0
+        self.strafe_t -= dt
+        if self.strafe_t <= 0:
+            self.strafe = -self.strafe
+            self.strafe_t = random.uniform(1.5, 3.0)
+        speed = (55, 80, 105)[self.phase - 1]
+        if self.rage_t > 0:
+            self.rage_t -= dt
+            speed = 0
+        elif self.wind > 0:
+            speed *= 0.3
+        if d > 300:
+            dirv = v / d
+        elif d < 190:
+            dirv = -v / d
+        else:
+            dirv = pygame.math.Vector2(-v.y, v.x) / d * self.strafe
+        before = pygame.math.Vector2(self.pos)
+        self.move_axis(level, dirv * speed * dt)
+        self.vel = (self.pos - before) / max(dt, 1e-6)
+        self.angle += clamp(angle_diff(math.atan2(v.y, v.x), self.angle), -4.0 * dt, 4.0 * dt)
+
+        # атаки
+        self.attack_t -= dt
+        if self.wind > 0:
+            self.wind -= dt
+            if self.wind <= 0:
+                self.fire(player)
+        elif self.attack_t <= 0 and self.rage_t <= 0:
+            self.pattern = self.pick_pattern()
+            self.wind = (0.5, 0.42, 0.35)[self.phase - 1]
+            self.attack_t = (1.7, 1.35, 1.1)[self.phase - 1] + self.wind
+
+        # еда в полёте
+        alive = []
+        for f in self.foods:
+            f.pos += f.vel * dt
+            f.age += dt
+            f.spin += f.spin_v * dt
+            if f.age > 7.0 or level.solid_tile(tile_of(f.pos.x), tile_of(f.pos.y)):
+                self.burst(f.pos, FOOD_KINDS[f.kind]["color"], 6, 130, 0.4, 3)
+                game.sfx.play("splat")
+                continue
+            if (f.pos - player.pos).length() < f.r + 10:
+                self.burst(f.pos, FOOD_KINDS[f.kind]["color"], 8, 150, 0.45, 3)
+                game.sfx.play("splat")
+                game.hurt_player()
+                continue
+            alive.append(f)
+        self.foods = alive
+
+        self.update_crackers(dt, level)
+
+        if self.hitbox.colliderect(player.hitbox):
+            game.hurt_player()
+
+    def update_crackers(self, dt, level):
+        remaining = []
+        for c in self.crackers:
+            step = min(CRACKER_SPEED * dt, c.left)
+            n = int(step // 8) + 1
+            sub = step / n
+            boom = False
+            for _ in range(n):
+                c.pos += c.dir * sub
+                if level.solid_tile(tile_of(c.pos.x), tile_of(c.pos.y)):
+                    boom = True
+                    break
+                if not self.dead and (c.pos - self.pos).length() < self.radius + 6:
+                    boom = True
+                    break
+            c.left -= step
+            c.trail -= dt
+            if c.trail <= 0:
+                c.trail = 0.03
+                self.particles.append([c.pos.x, c.pos.y, random.uniform(-30, 30), random.uniform(-30, 30),
+                                       0.0, 0.25, (255, 190, 80), 3])
+            if boom or c.left <= 0.5:
+                self.explode(c.pos)
+            else:
+                remaining.append(c)
+        self.crackers = remaining
+
+    # отрисовка
+    def draw_pickups(self, surf, assets, ox, oy, t):
+        for q in self.pickups:
+            bob = math.sin(t * 4 + q.x) * 3
+            surf.blit(assets.cracker_icon, (int(q.x - 32 - ox), int(q.y - 32 - oy + bob)))
+
+    def draw_overlay(self, ov, ox, oy):
+        for pos, t in self.effects:
+            k = t / 0.5
+            rad = int(20 + 85 * k)
+            a = int(190 * (1 - k))
+            pygame.draw.circle(ov, (255, 170, 60, a), (int(pos.x - ox), int(pos.y - oy)), rad)
+            pygame.draw.circle(ov, (255, 240, 170, min(255, a + 40)), (int(pos.x - ox), int(pos.y - oy)), rad, 3)
+        if self.dead:
+            return
+        cx, cy = int(self.pos.x - ox), int(self.pos.y - oy)
+        if self.wind > 0:
+            pulse = int(48 + 8 * math.sin(self.anim * 30))
+            pygame.draw.circle(ov, (255, 70, 60, 110), (cx, cy), pulse, 4)
+        if self.flash > 0:
+            pygame.draw.circle(ov, (255, 255, 255, 130), (cx, cy), 42)
+
+    def draw(self, surf, assets, ox, oy, t):
+        for f in self.foods:
+            img = assets.rotated(("food", f.kind), assets.food[f.kind], -math.degrees(f.spin))
+            surf.blit(img, img.get_rect(center=(int(f.pos.x - ox), int(f.pos.y - oy))))
+        img = pygame.transform.rotate(assets.boss_sprite, -math.degrees(self.angle))
+        if self.dead:
+            img.set_alpha(150)
+        cx, cy = int(self.pos.x - ox), int(self.pos.y - oy)
+        surf.blit(img, img.get_rect(center=(cx, cy)))
+        if self.dead:
+            for i in range(4):
+                a = t * 4 + i * 1.57
+                pygame.draw.circle(surf, (255, 230, 90), (int(cx + math.cos(a) * 30), int(cy - 34 + math.sin(a) * 7)), 4)
+        for c in self.crackers:
+            img = assets.rotated("crk", assets.cracker_small, t * 700.0)
+            surf.blit(img, img.get_rect(center=(int(c.pos.x - ox), int(c.pos.y - oy))))
+        for p in self.particles:
+            k = 1.0 - p[4] / p[5]
+            r = max(1, int(p[7] * k))
+            pygame.draw.circle(surf, p[6], (int(p[0] - ox), int(p[1] - oy)), r)
+
+    def draw_icon(self, surf, assets, ox, oy, t):
+        if self.dead or self.wind <= 0:
+            return
+        bob = math.sin(t * 14) * 2
+        blit_text(surf, assets.fonts["icon"], "!", (255, 70, 70),
+                  (int(self.pos.x - ox), int(self.pos.y - oy - 64 + bob)), "center")
+
+
+
 # Игра
 class Game:
     def __init__(self):
@@ -1342,6 +1869,7 @@ class Game:
         self.slide_t = 0.0
         self.stair_cd = 0.0
         self.grace = 0.0
+        self.shake = 0.0
         self.cam = pygame.math.Vector2(0, 0)
         self.hint_t = 0.0
 
@@ -1406,7 +1934,7 @@ class Game:
         self.sfx.play("stairs")
         self.begin_floor(target, pos, card=True)
 
-    #события
+    # события
     def handle_event(self, ev):
         if ev.type == pygame.QUIT:
             self.running = False
@@ -1493,6 +2021,25 @@ class Game:
                 self.pause_index = 0
             elif ev.key in (pygame.K_e, pygame.K_SPACE):
                 self.interact()
+            elif ev.key == pygame.K_f:
+                self.throw_cracker()
+        elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+            ox, oy = int(round(self.cam.x)), int(round(self.cam.y))
+            self.throw_cracker(pygame.math.Vector2(ev.pos[0] + ox, ev.pos[1] + oy))
+
+    def ev_bossintro(self, ev):
+        if ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE:
+            self.begin_floor(ARENA_IDX)
+            return
+        if self.is_confirm(ev) or ev.type == pygame.MOUSEBUTTONDOWN:
+            text = BOSS_INTRO_SLIDES[self.slide][1]
+            if self.slide_t * 55 < len(text):
+                self.slide_t = len(text) / 55.0 + 0.01
+            else:
+                self.slide += 1
+                self.slide_t = 0.0
+                if self.slide >= len(BOSS_INTRO_SLIDES):
+                    self.begin_floor(ARENA_IDX)
 
     def ev_note(self, ev):
         if self.note_t > 0.5 and ev.type == pygame.KEYDOWN and ev.key in (
@@ -1572,10 +2119,17 @@ class Game:
             if tch.can_trip():
                 dist = (tch.pos - p.pos).length()
                 consider(dist, 58, "teacher", tch, "Подставить ногу (%s)" % tch.cfg["name"], bonus=20)
+        if lvl.boss is not None and not lvl.boss.dead and p.cracks < 3:
+            for q in lvl.boss.pickups:
+                consider((q - p.pos).length(), 70, "cracker", q, "Подобрать петарду (%d/3)" % p.cracks, bonus=10)
         for r in lvl.exits:
             dist = (pygame.math.Vector2(r.center) - p.pos).length()
-            label = "Выйти из школы" if self.progress.notes >= NOTES_NEEDED else \
-                "Выход закрыт: нужны все 3 страницы (%d/3)" % self.progress.notes
+            if lvl.boss is not None:
+                label = "Выйти из школы" if lvl.boss.cleared else "Сначала победи повариху!"
+            elif self.progress.notes >= NOTES_NEEDED:
+                label = "Выйти из школы"
+            else:
+                label = "Выход закрыт: нужны все 3 страницы (%d/3)" % self.progress.notes
             consider(dist, 90, "exit", r, label)
         return best
 
@@ -1611,21 +2165,64 @@ class Game:
         elif kind == "stairs":
             if self.stair_cd <= 0:
                 self.go_stairs(obj)
+        elif kind == "cracker":
+            for i, q in enumerate(lvl.boss.pickups):
+                if q is obj:
+                    del lvl.boss.pickups[i]
+                    break
+            p.cracks += 1
+            self.sfx.play("pick")
         elif kind == "teacher":
             obj.stun(6.0)
             self.stuns += 1
             self.sfx.play("stun")
             self.toast("Подножка! Он отключился на 6 секунд", (255, 230, 120))
         elif kind == "exit":
-            if self.progress.notes >= NOTES_NEEDED:
-                self.sfx.play("win")
-                self.scene = "ending"
+            if lvl.boss is not None:
+                if lvl.boss.cleared:
+                    self.sfx.play("win")
+                    self.scene = "ending"
+                    self.slide = 0
+                    self.slide_t = 0.0
+                    self.fade = 1.0
+                else:
+                    self.sfx.play("locked")
+                    self.toast("Повариха не выпустит, пока она на ногах!", (255, 180, 120))
+            elif self.progress.notes >= NOTES_NEEDED:
+                self.sfx.play("door")
+                self.scene = "bossintro"
                 self.slide = 0
                 self.slide_t = 0.0
                 self.fade = 1.0
             else:
                 self.sfx.play("locked")
                 self.toast("Без трёх страниц журнала уходить нельзя — тебе никто не поверит!", (255, 180, 120))
+
+    def throw_cracker(self, aim=None):
+        if self.scene != "play" or self.level is None or self.level.boss is None:
+            return
+        b, p = self.level.boss, self.player
+        if b.dead or p.cracks <= 0 or p.throw_cd > 0:
+            return
+        if aim is None:
+            # автоприцел: с упреждением по скорости поварихи
+            dist = (b.pos - p.pos).length()
+            aim = pygame.math.Vector2(b.pos) + b.vel * (dist / CRACKER_SPEED)
+        p.cracks -= 1
+        p.throw_cd = 0.25
+        b.throw(p.pos, aim)
+        self.sfx.play("throw")
+
+    def hurt_player(self):
+        p = self.player
+        if p.inv > 0 or self.scene != "play":
+            return
+        p.hp -= 1
+        p.inv = 1.3
+        self.shake = max(self.shake, 0.25)
+        self.sfx.play("hurt")
+        if p.hp <= 0:
+            self.caught(self.level.boss)
 
     #обновление
     def update(self, dt):
@@ -1634,6 +2231,8 @@ class Game:
             self.fade = max(0.0, self.fade - dt * 1.6)
         for ts in self.toasts:
             ts[1] -= dt
+        if self.shake > 0:
+            self.shake -= dt
         self.toasts = [ts for ts in self.toasts if ts[1] > 0]
         for s in self.snow:
             s[1] += s[2] * dt
@@ -1646,6 +2245,9 @@ class Game:
             fn(dt)
 
     def upd_intro(self, dt):
+        self.slide_t += dt
+
+    def upd_bossintro(self, dt):
         self.slide_t += dt
 
     def upd_ending(self, dt):
@@ -1674,6 +2276,8 @@ class Game:
         lvl, p = self.level, self.player
         p.update(dt, lvl, keys)
         lvl.update(dt, p, self)
+        if self.scene != "play":
+            return
         self.check_items()
         for tch in lvl.teachers:
             if self.grace <= 0 and tch.state != "STUNNED" and tch.hitbox.colliderect(p.hitbox):
@@ -1865,6 +2469,12 @@ class Game:
         self.draw_typed(s, INTRO_SLIDES, (255, 205, 100))
         blit_text(s, self.F["small"], "Esc — пропустить", (130, 145, 185), (SW - 30, SH - 36), "topright")
 
+    def draw_bossintro(self, s):
+        s.blit(self.menu_sky, (0, 0))
+        self.draw_snow(s)
+        self.draw_typed(s, BOSS_INTRO_SLIDES, (255, 150, 120))
+        blit_text(s, self.F["small"], "Esc — пропустить", (130, 145, 185), (SW - 30, SH - 36), "topright")
+
     def draw_ending(self, s):
         s.blit(self.menu_sky, (0, 0))
         self.draw_snow(s)
@@ -1889,24 +2499,37 @@ class Game:
     def draw_world(self, s):
         lvl, p = self.level, self.player
         ox, oy = int(round(self.cam.x)), int(round(self.cam.y))
+        if self.shake > 0:
+            amp = int(min(self.shake, 0.4) * 22)
+            ox += random.randint(-amp, amp)
+            oy += random.randint(-amp, amp)
         s.fill(BG_COLOR)
         s.blit(lvl.static, (-ox, -oy))
-        if self.alarm:
+        if self.alarm and (lvl.boss is None or lvl.boss.cleared):
             for r in lvl.exits:
                 g = self.assets.glow_green
                 s.blit(g, g.get_rect(center=(r.centerx - ox, r.centery - oy)))
         lvl.draw_under(s, ox, oy, self.t)
+        if lvl.boss is not None:
+            lvl.boss.draw_pickups(s, self.assets, ox, oy, self.t)
         self.overlay.fill((0, 0, 0, 0))
         for tch in lvl.teachers:
             tch.draw_cone(self.overlay, lvl, ox, oy)
+        if lvl.boss is not None:
+            lvl.boss.draw_overlay(self.overlay, ox, oy)
         s.blit(self.overlay, (0, 0))
         for tch in lvl.teachers:
             tch.draw(s, self.assets, ox, oy, self.t)
+        if lvl.boss is not None:
+            lvl.boss.draw(s, self.assets, ox, oy, self.t)
         p.draw(s, self.assets, ox, oy)
         lvl.draw_zones(s, ox, oy)
+        self.assets.vignette.set_alpha(110 if lvl.boss is not None else 255)
         s.blit(self.assets.vignette, (0, 0))
         for tch in lvl.teachers:
             tch.draw_icon(s, self.assets, ox, oy, self.t)
+        if lvl.boss is not None:
+            lvl.boss.draw_icon(s, self.assets, ox, oy, self.t)
         if self.alarm:
             a = 24 + int(24 * (0.5 + 0.5 * math.sin(self.t * 7)))
             self.assets.red.set_alpha(a)
@@ -1945,7 +2568,9 @@ class Game:
 
         obj = lvl.data["obj_done"] if (self.floor, *self._note_tile()) in self.progress.collected \
             else lvl.data["obj_find"]
-        if self.alarm:
+        if lvl.boss is not None:
+            obj = lvl.data["obj_done"] if lvl.boss.dead else lvl.data["obj_find"]
+        elif self.alarm:
             obj = "Все страницы собраны! Спускайся на 1 этаж и беги к главному выходу!" \
                 if self.floor != len(FLOORS) - 1 else "Все страницы собраны! Беги к главному выходу внизу холла!"
         lines = wrap_text(self.F["small"], obj, 330)
@@ -1969,8 +2594,36 @@ class Game:
         for text, _t, color in reversed(self.toasts):
             blit_text(s, self.F["norm"], text, color, (SW // 2, y), "center")
             y -= 34
+        if lvl.boss is not None:
+            self.draw_boss_hud(s)
         if self.hint_t < 9 and self.floor == 0:
             blit_text(s, self.F["small"], "WASD — ходить · Shift — красться · E — действие · Esc — пауза",
+                      (190, 205, 240), (SW // 2, SH - 24), "center")
+
+    def draw_boss_hud(self, s):
+        p, b = self.player, self.level.boss
+        panel(s, (16, 156, 330, 76))
+        for i in range(5):
+            draw_heart(s, 42 + i * 36, 182, 26, (230, 60, 80) if i < p.hp else (70, 50, 62))
+        blit_text(s, self.F["small"], "ПЕТАРДЫ", (255, 210, 150), (30, 200))
+        for i in range(3):
+            if i < p.cracks:
+                s.blit(self.assets.cracker_small, (128 + i * 40, 194))
+            else:
+                pygame.draw.rect(s, (90, 96, 120), (134 + i * 40, 200, 24, 24), 1, border_radius=4)
+        x, w = 380, 520
+        panel(s, (x - 10, 14, w + 20, 62))
+        blit_text(s, self.F["bold"], BOSS_NAME, (255, 220, 190), (SW // 2, 28), "center")
+        pygame.draw.rect(s, (46, 20, 26), (x, 46, w, 20), border_radius=10)
+        fill = int(w * max(0, b.hp) / float(b.max_hp))
+        if fill > 0:
+            col = (90, 200, 90) if b.phase == 1 else (240, 190, 60) if b.phase == 2 else (240, 70, 60)
+            pygame.draw.rect(s, col, (x, 46, fill, 20), border_radius=10)
+        for k in (0.33, 0.66):
+            pygame.draw.line(s, (20, 10, 14), (x + int(w * k), 46), (x + int(w * k), 65), 2)
+        pygame.draw.rect(s, (240, 230, 230), (x, 46, w, 20), 2, border_radius=10)
+        if b.age < 14 and not b.dead:
+            blit_text(s, self.F["small"], "E — подобрать петарду · ЛКМ — бросить в курсор · F — бросить в повариху",
                       (190, 205, 240), (SW // 2, SH - 24), "center")
 
     def _note_tile(self):
@@ -2042,7 +2695,8 @@ class Game:
                 blit_text(s, self.F["norm"], ln, WHITE, (270, yy))
                 yy += 32
         if self.caught_t > 0.8:
-            blit_text(s, self.F["bold"], "R / Enter — ещё раз с начала этажа · Esc — в меню", (210, 220, 245),
+            again = "ещё раз с начала схватки" if self.level.boss is not None else "ещё раз с начала этажа"
+            blit_text(s, self.F["bold"], "R / Enter — %s · Esc — в меню" % again, (210, 220, 245),
                       (SW // 2, 500), "center")
 
     #главный цикл
