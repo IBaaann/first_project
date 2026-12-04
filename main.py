@@ -19,7 +19,9 @@ NOTES_NEEDED = 3
 BG_COLOR = (12, 14, 22)
 GOLD = (255, 205, 100)
 WHITE = (240, 240, 245)
-SOLID_CHARS = "#BCX" # стены, парты, колонны, выход
+SOLID_CHARS = "#BCXHTMOFYGEZ" # стены, парты, колонны, выход, мебель
+VISION_CHARS = "#CXME"        # что закрывает обзор учителям
+ZONE_CHARS = "SQW"            # места, где можно спрятаться (куртки, кулисы, кабинки)
 FONT_NAMES = "segoeui,arial,helvetica,dejavusans,liberationsans,notosans,freesans"
 
 
@@ -190,39 +192,162 @@ def floor2():
 
 
 def floor1():
-    b = MapBuilder(32, 16)
-    b.room(10, 1, 21, 14) # холл
-    b.room(1, 1, 8, 7) # гардероб
-    b.room(1, 9, 8, 14) # туалеты
-    b.room(23, 1, 30, 6) # сторожка
-    b.room(23, 8, 30, 14) # кабинет директора
-    b.many([(9, 4), (9, 11), (22, 11)], "D")
-    b.put(22, 3, "L")
-    b.many([(12, 5), (19, 5), (12, 10), (19, 10), (15, 7), (16, 7)], "C")
-    b.many([(1, 1), (2, 1), (3, 1), (5, 1), (6, 1), (7, 1), (8, 1), (1, 7), (8, 7)], "S")
-    b.many([(1, 9), (2, 9), (4, 9), (5, 9), (7, 9), (8, 9), (1, 14), (8, 14)], "S")
-    b.many([(30, 14), (23, 14), (30, 8)], "S")
-    b.many([(25, 3), (26, 3), (28, 5), (24, 11), (25, 11), (28, 12), (29, 12)], "B")
-    b.many([(11, 14), (20, 14)], "S")
-    b.put(15, 1, "^")
-    b.put(7, 5, "k")
-    b.put(29, 2, "n")
-    b.many([(15, 15), (16, 15)], "X")
+    """1 этаж по макету: физзал, раздевалки, актовый зал, кабинеты, холл, младшие классы, туалеты."""
+    b = MapBuilder(51, 52)
+    # ---- помещения -------------------------------------------------------
+    b.room(5, 1, 13, 12)        # физкультурный зал
+    b.room(12, 13, 13, 21)      # узкий коридор от зала
+    b.room(6, 17, 10, 18)       # муж. раздевалка
+    b.room(6, 20, 10, 21)       # жен. раздевалка
+    b.room(12, 22, 13, 22)      # проём в большой коридор
+    b.room(11, 23, 14, 36)      # левый коридор
+    b.room(15, 23, 41, 25)      # главный коридор
+    b.room(11, 37, 13, 37)      # проём в актовый зал
+    b.room(1, 38, 14, 50)       # актовый зал
+    b.room(16, 27, 18, 32)      # лестница №2 (вместо кабинета технологии)
+    b.room(20, 27, 22, 32)      # кабинет технологии (мужской)
+    b.room(24, 27, 25, 32)      # учительская
+    b.room(27, 27, 30, 32)      # кабинет зам. директоров
+    b.room(32, 27, 35, 32)      # приёмная - кабинет директора
+    b.room(37, 27, 41, 32)      # гардероб
+    b.room(40, 26, 40, 26)      # проём в гардероб (без двери)
+    b.room(43, 23, 48, 32)      # холл - вестибюль
+    b.room(38, 4, 43, 17)       # длинный коридор
+    b.room(38, 18, 41, 22)      # короткий коридор
+    b.room(43, 19, 48, 21)      # лестница
+    b.room(42, 20, 42, 20)      # проём к лестнице (без двери)
+    b.room(45, 4, 49, 5)        # кабинет для младших классов №1
+    b.room(45, 7, 49, 9)        # кабинет для младших классов №2
+    b.room(45, 11, 49, 15)      # кабинет для младших классов №3
+    b.room(38, 1, 39, 2)        # туалет (муж.)
+    b.room(41, 1, 42, 2)        # туалет (жен.)
+    # ---- двери (красные на макете) --------------------------------------
+    b.many([(11, 17), (11, 20), (16, 26), (20, 26), (24, 26), (29, 26), (42, 23),
+            (44, 4), (44, 9), (44, 14), (38, 3), (41, 3)], "D")
+    b.put(35, 26, "L")                      # кабинет директора заперт
+    b.many([(49, 29), (49, 30)], "X")       # выход на улицу
+    # ---- физкультурный зал ----------------------------------------------
+    b.many([(9, 1), (9, 12)], "Y")          # баскетбольные кольца
+    b.many([(5, 5), (5, 6), (5, 8), (5, 9), (13, 5), (13, 6), (13, 8), (13, 9)], "G")
+    b.many([(5, 2), (5, 3), (5, 11), (13, 2)], "S")
+    # ---- раздевалки ------------------------------------------------------
+    b.many([(6, 17), (7, 17), (8, 17), (9, 17), (6, 20), (7, 20), (8, 20), (9, 20)], "E")
+    b.many([(6, 18), (6, 21)], "S")
+    # ---- коридоры --------------------------------------------------------
+    b.many([(11, 29), (14, 34), (11, 26), (43, 16), (38, 5)], "F")
+    b.many([(38, 9), (38, 10)], "S")
+    b.many([(43, 11), (43, 12)], "G")
+    # ---- актовый зал: стулья, сцена, кулисы ------------------------------
+    for y in range(41, 46):
+        for x in (2, 3, 4, 5, 9, 10, 11, 12):
+            b.put(x, y, "H")
+    b.many([(2, 50), (3, 50), (4, 50), (11, 50), (12, 50), (13, 50)], "Q")
+    b.many([(1, 38), (14, 38)], "F")
+    # ---- лестничная клетка (бывш. каб. технологии) -----------------------
+    b.many([(17, 31), (18, 31), (17, 32), (18, 32)], "^")
+    b.many([(16, 32), (16, 28)], "F")
+    b.put(16, 30, "G")
+    # ---- кабинет технологии (мужской) ------------------------------------
+    b.many([(20, 29), (21, 29), (21, 31), (22, 31)], "T")
+    b.many([(20, 32), (21, 32), (22, 32)], "M")
+    # ---- учительская -----------------------------------------------------
+    b.many([(25, 29), (25, 30)], "T")
+    b.many([(24, 32), (25, 32)], "M")
+    b.put(25, 27, "F")
+    # ---- кабинет зам. директоров -----------------------------------------
+    b.many([(28, 30), (29, 30)], "T")
+    b.many([(27, 32), (28, 32), (29, 32), (30, 32)], "M")
+    b.many([(27, 28), (27, 29)], "O")
+    b.put(30, 27, "F")
+    # ---- приёмная и кабинет директора ------------------------------------
+    b.many([(32, 27), (33, 27)], "O")
+    b.many([(32, 29), (33, 29)], "T")
+    b.put(34, 28, "F")
+    b.many([(33, 31), (34, 31)], "T")
+    b.many([(32, 30), (32, 31), (32, 32)], "M")
+    b.put(34, 32, "n")                      # страница журнала
+    # ---- гардероб --------------------------------------------------------
+    for y in (28, 30):
+        for x in (37, 38, 39):
+            b.put(x, y, "S")
+    b.put(41, 29, "G")
+    b.put(41, 31, "k")                      # ключ
+    # ---- холл-вестибюль --------------------------------------------------
+    b.many([(44, 26), (47, 26), (44, 29), (47, 29)], "C")
+    b.many([(48, 24), (48, 25)], "T")
+    b.many([(43, 32), (48, 32)], "F")
+    b.many([(43, 30), (43, 31)], "G")
+    b.many([(43, 28)], "S")
+    # ---- лестница наверх -------------------------------------------------
+    b.many([(47, 19), (48, 19), (47, 20), (48, 20), (47, 21), (48, 21)], "^")
+    b.many([(43, 19), (43, 21)], "F")
+    # ---- кабинеты для младших классов ------------------------------------
+    b.many([(47, 5), (48, 5)], "B")
+    b.put(49, 4, "T")
+    b.many([(46, 8), (47, 8), (48, 8)], "B")
+    b.put(49, 7, "T")
+    b.many([(46, 12), (47, 12), (48, 12), (46, 14), (47, 14), (48, 14)], "B")
+    b.put(49, 11, "T")
+    b.many([(45, 9), (45, 15)], "S")
+    b.put(49, 15, "F")
+    # ---- туалеты ---------------------------------------------------------
+    b.put(38, 1, "W")
+    b.put(39, 1, "Z")
+    b.put(42, 1, "W")
+    b.put(41, 1, "Z")
     return dict(
         rows=b.rows(), theme=2,
         name="1 этаж", subtitle="Холл и главный выход",
-        labels=[(1, 1, "Гардероб"), (1, 9, "Туалеты"), (23, 1, "Сторожка"),
-                (23, 8, "Кабинет директора"), (11, 1, "Холл")],
-        teachers=[dict(kind="guard",
-                       patrol=[(20, 13), (11, 13), (11, 2), (20, 2)]),
-                  dict(kind="zavuch",
-                       patrol=[(4, 11), (11, 12), (26, 11), (20, 8), (11, 3), (5, 4), (11, 8)])],
+        zones=[
+            (5, 1, 13, 12, "gym"), (12, 13, 13, 21, "corridor"),
+            (6, 17, 10, 18, "locker"), (6, 20, 10, 21, "locker"),
+            (12, 22, 13, 22, "corridor"), (11, 23, 14, 36, "corridor"),
+            (15, 23, 41, 25, "corridor"), (11, 37, 13, 37, "corridor"),
+            (1, 38, 14, 50, "theater"), (2, 47, 13, 50, "stage"),
+            (16, 27, 18, 32, "stone"), (20, 27, 22, 32, "tech"),
+            (24, 27, 25, 32, "wood_warm"), (27, 27, 30, 32, "carpet_blue"),
+            (32, 27, 35, 29, "carpet_blue"), (32, 30, 35, 32, "carpet_red"),
+            (37, 27, 41, 32, "cloak"), (40, 26, 40, 26, "cloak"),
+            (45, 23, 46, 32, "carpet_red"),
+            (38, 4, 43, 17, "corridor"), (38, 18, 41, 22, "corridor"),
+            (42, 20, 42, 20, "corridor"), (43, 19, 48, 21, "stone"),
+            (45, 4, 49, 5, "class"), (45, 7, 49, 9, "class"), (45, 11, 49, 15, "class"),
+            (38, 1, 39, 2, "wc"), (41, 1, 42, 2, "wc"),
+        ],
+        decor=[
+            ("court", 6, 2, 13, 12), ("stage_rim", 2, 47, 14),
+            ("board", 46, 3, 48), ("board", 46, 6, 48), ("board", 46, 10, 48), ("board", 20, 33, 22),
+            ("poster", 18, 22, "red"), ("poster", 23, 22, "blue"), ("poster", 28, 22, "green"),
+            ("poster", 33, 22, "yellow"), ("poster", 37, 8, "blue"), ("poster", 37, 13, "red"),
+            ("poster", 44, 22, "gold"), ("poster", 47, 22, "blue"), ("poster", 4, 4, "red"),
+            ("poster", 4, 9, "green"), ("poster", 36, 33, "purple"), ("poster", 8, 51, "gold"),
+        ],
+        labels=[(5, 1, "Физкультурный зал"), (6, 17, "Муж. раздевалка"), (6, 20, "Жен. раздевалка"),
+                (11, 23, "Коридор"), (16, 23, "Коридор"), (38, 5, "Коридор"), (1, 38, "Актовый зал"),
+                (16, 27, "Лестница"), (20, 27, "Технологии"), (24, 27, "Учит."),
+                (27, 27, "Зам. директоров"), (32, 27, "Приёмная"), (33, 30, "Директор"),
+                (37, 27, "Гардероб"), (43, 23, "Холл-вестибюль"), (43, 19, "Лестница"),
+                (45, 4, "Мл. классы"), (45, 7, "Мл. классы"), (45, 11, "Мл. классы"),
+                (38, 1, "Туалет М"), (41, 1, "Туалет Ж")],
+        teachers=[
+            dict(kind="physruk",
+                 patrol=[(7, 4), (11, 9), (12, 14), (8, 18), (12, 19), (8, 21), (13, 21), (12, 30), (12, 24)]),
+            dict(kind="guard",
+                 patrol=[(12, 26), (13, 35), (12, 39), (3, 39), (7, 43), (7, 46), (13, 46), (13, 40)]),
+            dict(kind="zavuch",
+                 patrol=[(15, 24), (21, 24), (21, 28), (21, 24), (24, 24), (24, 30), (24, 24), (29, 24),
+                         (29, 28), (29, 24), (40, 24), (40, 29), (40, 24), (45, 24), (46, 31), (44, 27),
+                         (41, 24)]),
+            dict(kind="guard",
+                 patrol=[(40, 6), (39, 2), (40, 6), (46, 4), (40, 8), (47, 7), (40, 13), (47, 13),
+                         (40, 17), (39, 20), (40, 17)]),
+        ],
         note=dict(title="Страница 3 из 3",
                   text="НАКЛАДНАЯ СТОРОЖКИ\n\n«Михалыч: ночью выдал ключи от кабинетов. "
                        "Доля сторожа — 30%. Остальное — Борису Сергеевичу».\n\n"
                        "Теперь всё сходится. Осталось выбраться отсюда."),
-        obj_find="Возьми ключ в гардеробе и открой сторожку — там последняя страница.",
-        obj_done="Все страницы собраны! Беги к главному выходу внизу холла!",
+        obj_find="Возьми ключ в гардеробе и открой кабинет директора — там последняя страница.",
+        obj_done="Все страницы собраны! Беги к главному выходу в холле!",
     )
 
 
@@ -694,6 +819,270 @@ def draw_heart(surf, cx, cy, size, color):
                                            (cx, cy + size * 0.5)]))
 
 
+# --------------------------------------------------------------------------
+# Текстуры помещений 1 этажа (процедурные)
+# --------------------------------------------------------------------------
+POSTER_COLORS = {"red": (200, 70, 70), "blue": (70, 110, 200), "green": (80, 160, 100),
+                 "yellow": (226, 190, 70), "gold": (214, 170, 60), "purple": (140, 90, 190)}
+
+# вид пола: (генератор, цвет A, цвет B)
+FLOOR_KINDS = {
+    "corridor": ("marble", (206, 200, 184), (178, 172, 158)),
+    "gym": ("parquet", (206, 160, 96), None),
+    "locker": ("lino", (122, 130, 144), (110, 118, 132)),
+    "theater": ("parquet", (92, 58, 42), None),
+    "stage": ("parquet", (176, 126, 74), None),
+    "stone": ("marble", (150, 150, 158), (130, 130, 138)),
+    "tech": ("lino", (132, 128, 120), (120, 116, 108)),
+    "wood_warm": ("parquet", (158, 114, 74), None),
+    "carpet_blue": ("carpet", (58, 78, 130), None),
+    "carpet_red": ("carpet", (146, 34, 50), None),
+    "cloak": ("lino", (110, 126, 150), (100, 116, 140)),
+    "class": ("lino", (184, 198, 152), (170, 186, 140)),
+    "wc": ("tiles", (214, 232, 240), (180, 208, 222)),
+}
+
+
+def floor_carpet(base, rng):
+    s = pygame.Surface((TILE, TILE))
+    s.fill(base)
+    for _ in range(80):
+        s.set_at((rng.randint(0, TILE - 1), rng.randint(0, TILE - 1)), shade(base, rng.choice((0.85, 1.14))))
+    pygame.draw.polygon(s, shade(base, 0.8), [(32, 6), (58, 32), (32, 58), (6, 32)], 2)
+    pygame.draw.polygon(s, shade(base, 1.25), [(32, 14), (50, 32), (32, 50), (14, 32)], 1)
+    pygame.draw.circle(s, shade(base, 1.3), (32, 32), 4)
+    pygame.draw.rect(s, shade(base, 0.9), (0, 0, TILE, TILE), 1)
+    return s
+
+
+def floor_tiles(a, b, rng):
+    s = pygame.Surface((TILE, TILE))
+    q = TILE // 4
+    for i in range(4):
+        for j in range(4):
+            c = a if (i + j) % 2 == 0 else b
+            pygame.draw.rect(s, shade(c, rng.uniform(0.96, 1.04)), (i * q, j * q, q, q))
+    for i in range(5):
+        pygame.draw.line(s, shade(a, 0.7), (i * q, 0), (i * q, TILE), 1)
+        pygame.draw.line(s, shade(a, 0.7), (0, i * q), (TILE, i * q), 1)
+    return s
+
+
+def make_chair(variant):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 70), (9, 10, 48, 50), border_radius=8)
+    col = (150, 30, 52) if variant % 2 == 0 else (136, 26, 46)
+    pygame.draw.rect(s, shade(col, 0.7), (6, 6, 52, 14), border_radius=6)
+    pygame.draw.rect(s, shade(col, 1.15), (6, 6, 52, 14), 2, border_radius=6)
+    pygame.draw.rect(s, col, (10, 20, 44, 34), border_radius=8)
+    pygame.draw.rect(s, shade(col, 0.6), (10, 20, 44, 34), 2, border_radius=8)
+    pygame.draw.rect(s, shade(col, 0.75), (4, 22, 8, 28), border_radius=3)
+    pygame.draw.rect(s, shade(col, 0.75), (52, 22, 8, 28), border_radius=3)
+    pygame.draw.line(s, shade(col, 1.3), (16, 28), (48, 28), 1)
+    return s
+
+
+def make_table(l, r, u, d):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    x0, x1 = (0 if l else 4), (TILE if r else TILE - 4)
+    y0, y1 = (0 if u else 4), (TILE if d else TILE - 4)
+    pygame.draw.rect(s, (0, 0, 0, 60), (x0 + 3, y0 + 4, x1 - x0, y1 - y0))
+    pygame.draw.rect(s, (112, 70, 34), (x0, y0, x1 - x0, y1 - y0))
+    pygame.draw.rect(s, (44, 84, 64), (x0 + (0 if l else 7), y0 + (0 if u else 7),
+                                       x1 - x0 - (0 if l else 7) - (0 if r else 7),
+                                       y1 - y0 - (0 if u else 7) - (0 if d else 7)))
+    edge = (66, 40, 18)
+    if not u:
+        pygame.draw.line(s, edge, (x0, y0), (x1 - 1, y0), 2)
+    if not d:
+        pygame.draw.line(s, edge, (x0, y1 - 1), (x1 - 1, y1 - 1), 2)
+    if not l:
+        pygame.draw.line(s, edge, (x0, y0), (x0, y1 - 1), 2)
+    if not r:
+        pygame.draw.line(s, edge, (x1 - 1, y0), (x1 - 1, y1 - 1), 2)
+    return s
+
+
+def make_shelf(variant):
+    rng = random.Random(40 + variant)
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 70), (3, 6, 60, 56))
+    pygame.draw.rect(s, (92, 58, 30), (1, 2, 62, 60))
+    pygame.draw.rect(s, (52, 32, 16), (1, 2, 62, 60), 2)
+    for row in range(3):
+        y = 6 + row * 18
+        pygame.draw.rect(s, (60, 38, 20), (5, y + 14, 54, 3))
+        x = 6
+        while x < 56:
+            w = rng.randint(4, 7)
+            c = rng.choice([(190, 60, 60), (60, 100, 190), (220, 190, 70), (80, 160, 100), (230, 230, 220), (150, 90, 170)])
+            pygame.draw.rect(s, c, (x, y + rng.randint(0, 3), w, 14 - rng.randint(0, 3)))
+            x += w + 1
+    return s
+
+
+def make_sofa():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 70), (5, 12, 58, 50), border_radius=10)
+    c = (130, 52, 52)
+    pygame.draw.rect(s, shade(c, 0.7), (2, 6, 60, 18), border_radius=8)
+    pygame.draw.rect(s, c, (2, 20, 60, 38), border_radius=10)
+    pygame.draw.rect(s, shade(c, 0.5), (2, 20, 60, 38), 2, border_radius=10)
+    pygame.draw.line(s, shade(c, 0.55), (32, 24), (32, 54), 2)
+    pygame.draw.rect(s, shade(c, 0.8), (2, 22, 9, 34), border_radius=4)
+    pygame.draw.rect(s, shade(c, 0.8), (53, 22, 9, 34), border_radius=4)
+    return s
+
+
+def make_plant():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.circle(s, (0, 0, 0, 70), (35, 38), 24)
+    pygame.draw.circle(s, (150, 92, 52), (32, 32), 17)
+    pygame.draw.circle(s, (96, 56, 28), (32, 32), 17, 3)
+    pygame.draw.circle(s, (80, 50, 30), (32, 32), 11)
+    for k in range(8):
+        a = k * math.pi / 4.0
+        pygame.draw.ellipse(s, (60 + k * 6, 150 - k * 4, 70), (int(32 + math.cos(a) * 12) - 8, int(32 + math.sin(a) * 12) - 5, 16, 11))
+    pygame.draw.circle(s, (96, 180, 96), (32, 32), 7)
+    return s
+
+
+def make_hoop():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 60), (8, 8, 50, 10))
+    pygame.draw.rect(s, (245, 245, 250), (8, 2, 48, 9))
+    pygame.draw.rect(s, (40, 40, 50), (8, 2, 48, 9), 2)
+    pygame.draw.rect(s, (220, 60, 50), (27, 4, 10, 5), 1)
+    pygame.draw.line(s, (90, 90, 100), (32, 11), (32, 24), 4)
+    pygame.draw.circle(s, (240, 110, 30), (32, 36), 13, 3)
+    for k in range(-2, 3):
+        pygame.draw.line(s, (235, 235, 240), (32 + k * 4, 26), (32 + k * 2, 44), 1)
+    pygame.draw.line(s, (235, 235, 240), (22, 33), (42, 33), 1)
+    return s
+
+
+def make_bench():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 60), (5, 16, 56, 34), border_radius=4)
+    pygame.draw.rect(s, (60, 40, 24), (4, 14, 8, 36))
+    pygame.draw.rect(s, (60, 40, 24), (52, 14, 8, 36))
+    for i in range(3):
+        pygame.draw.rect(s, (176, 126, 74), (6, 14 + i * 12, 52, 10), border_radius=3)
+        pygame.draw.rect(s, (110, 74, 40), (6, 14 + i * 12, 52, 10), 1, border_radius=3)
+    return s
+
+
+def make_lockers(variant):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    base = (92, 114, 142) if variant % 2 == 0 else (110, 130, 120)
+    pygame.draw.rect(s, (0, 0, 0, 60), (3, 5, 60, 58))
+    pygame.draw.rect(s, base, (1, 1, 62, 62))
+    pygame.draw.rect(s, shade(base, 0.55), (1, 1, 62, 62), 2)
+    for i in range(3):
+        x = 3 + i * 20
+        pygame.draw.rect(s, shade(base, 1.12), (x, 4, 18, 56))
+        pygame.draw.rect(s, shade(base, 0.6), (x, 4, 18, 56), 1)
+        for k in range(3):
+            pygame.draw.line(s, shade(base, 0.6), (x + 3, 9 + k * 3), (x + 14, 9 + k * 3), 1)
+        pygame.draw.circle(s, (230, 220, 150), (x + 14, 34), 2)
+    return s
+
+
+def make_sink():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 60), (5, 8, 58, 54), border_radius=6)
+    pygame.draw.rect(s, (236, 240, 244), (2, 4, 60, 56), border_radius=6)
+    pygame.draw.rect(s, (150, 160, 175), (2, 4, 60, 56), 2, border_radius=6)
+    pygame.draw.ellipse(s, (160, 196, 220), (12, 16, 40, 34))
+    pygame.draw.ellipse(s, (110, 150, 180), (12, 16, 40, 34), 2)
+    pygame.draw.circle(s, (170, 176, 186), (32, 12), 4)
+    pygame.draw.circle(s, (60, 60, 70), (32, 36), 3)
+    return s
+
+
+def make_stall():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 70), (0, 0, TILE, TILE))
+    pygame.draw.ellipse(s, (236, 240, 244), (18, 6, 28, 26))
+    pygame.draw.rect(s, (236, 240, 244), (22, 28, 20, 8))
+    pygame.draw.rect(s, (196, 206, 216), (2, 2, 60, 60), 4)
+    pygame.draw.rect(s, (150, 176, 196), (6, 38, 52, 22), border_radius=3)
+    pygame.draw.rect(s, (96, 120, 140), (6, 38, 52, 22), 2, border_radius=3)
+    pygame.draw.circle(s, (230, 220, 150), (50, 49), 3)
+    return s
+
+
+def make_curtain(variant):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 60), (0, 0, TILE, TILE))
+    for i in range(8):
+        c = (146, 22, 44) if (i + variant) % 2 == 0 else (112, 12, 34)
+        pygame.draw.rect(s, c, (i * 8, 4, 8, 56))
+        pygame.draw.line(s, shade(c, 1.35), (i * 8 + 1, 4), (i * 8 + 1, 59), 1)
+    pygame.draw.rect(s, (214, 170, 60), (0, 0, TILE, 5))
+    for i in range(8):
+        pygame.draw.circle(s, (214, 170, 60), (i * 8 + 4, 61), 2)
+    return s
+
+
+def make_stairs_plain(up):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (46, 40, 36), (0, 0, TILE, TILE))
+    steps = 6
+    for i in range(steps):
+        k = i if up else steps - 1 - i
+        c = shade((176, 150, 110), 0.55 + 0.1 * k)
+        y = i * (TILE // steps)
+        pygame.draw.rect(s, c, (0, y, TILE, TILE // steps - 1))
+        pygame.draw.line(s, shade(c, 1.3), (0, y), (TILE - 1, y), 1)
+    return s
+
+
+def draw_court(surf, x0, y0, x1, y1):
+    col = (250, 250, 250)
+    r = pygame.Rect(int(x0 * TILE), int(y0 * TILE), int((x1 - x0) * TILE), int((y1 - y0) * TILE))
+    pygame.draw.rect(surf, col, r, 3)
+    pygame.draw.line(surf, col, (r.left, r.centery), (r.right, r.centery), 3)
+    pygame.draw.circle(surf, col, (r.centerx, r.centery), int(TILE * 1.4), 3)
+    kw, kd = int(TILE * 3), int(TILE * 3.5)
+    pygame.draw.rect(surf, col, (r.centerx - kw // 2, r.top, kw, kd), 3)
+    pygame.draw.rect(surf, col, (r.centerx - kw // 2, r.bottom - kd, kw, kd), 3)
+    rad = int(TILE * 1.5)
+    pygame.draw.arc(surf, col, pygame.Rect(r.centerx - rad, r.top + kd - rad, 2 * rad, 2 * rad), math.pi, 2 * math.pi, 3)
+    pygame.draw.arc(surf, col, pygame.Rect(r.centerx - rad, r.bottom - kd - rad, 2 * rad, 2 * rad), 0, math.pi, 3)
+    big = int(TILE * 3.2)
+    pygame.draw.arc(surf, col, pygame.Rect(r.centerx - big, r.top - big + int(TILE * 0.8), 2 * big, 2 * big), math.pi * 1.2, math.pi * 1.8, 3)
+    pygame.draw.arc(surf, col, pygame.Rect(r.centerx - big, r.bottom - big - int(TILE * 0.8), 2 * big, 2 * big), math.pi * 0.2, math.pi * 0.8, 3)
+
+
+def draw_stage_rim(surf, x0, y, x1):
+    px0, px1, py = int(x0 * TILE), int(x1 * TILE), int(y * TILE)
+    pygame.draw.rect(surf, (54, 32, 24), (px0, py - 4, px1 - px0, 12))
+    pygame.draw.line(surf, (214, 170, 60), (px0, py + 8), (px1, py + 8), 2)
+    for x in range(px0 + 16, px1, 48):
+        pygame.draw.circle(surf, (255, 236, 150), (x, py + 2), 3)
+
+
+def draw_board(surf, x0, y, x1):
+    px, py = int(x0 * TILE) + 4, int(y * TILE) + 12
+    w = int((x1 - x0 + 1) * TILE) - 8
+    pygame.draw.rect(surf, (150, 110, 60), (px - 3, py - 3, w + 6, 46), border_radius=3)
+    pygame.draw.rect(surf, (30, 74, 56), (px, py, w, 40))
+    for k in range(3):
+        pygame.draw.line(surf, (214, 224, 214), (px + 10, py + 10 + k * 10), (px + 10 + 30 + k * 18, py + 10 + k * 10), 2)
+    pygame.draw.rect(surf, (170, 130, 80), (px, py + 42, w, 4))
+
+
+def draw_poster(surf, tx, ty, color):
+    c = POSTER_COLORS.get(color, (200, 200, 200))
+    x, y = tx * TILE + 14, ty * TILE + 10
+    pygame.draw.rect(surf, (0, 0, 0), (x + 3, y + 3, 36, 44))
+    pygame.draw.rect(surf, c, (x, y, 36, 44))
+    pygame.draw.rect(surf, (240, 240, 240), (x, y, 36, 44), 2)
+    for k in range(4):
+        pygame.draw.line(surf, (245, 245, 245), (x + 6, y + 10 + k * 8), (x + 30, y + 10 + k * 8), 2)
+
+
 _DOOR_CACHE = {}
 
 
@@ -762,9 +1151,37 @@ class Assets:
         self.desks = [make_desk(rng) for _ in range(4)]
         self.pillar = make_pillar()
         self.coats = [make_coats(rng, v) for v in range(4)]
-        self.stairs = {"^": make_stairs(True, None), "v": make_stairs(False, None)}
+        self.stairs = {"^": make_stairs(True, None), "v": make_stairs(False, None),
+                       "^p": make_stairs_plain(True), "vp": make_stairs_plain(False)}
         self.exit_left = make_exit(True, None)
         self.exit_right = make_exit(False, None)
+        self.exit_v_top = pygame.transform.rotate(self.exit_left, -90)
+        self.exit_v_bottom = pygame.transform.rotate(self.exit_right, -90)
+        self.zone_floors = {}
+        for fi, (kname, (gen, ca, cb)) in enumerate(sorted(FLOOR_KINDS.items())):
+            frng = random.Random(300 + fi)
+            if gen == "parquet":
+                self.zone_floors[kname] = [floor_parquet(ca, frng) for _ in range(4)]
+            elif gen == "lino":
+                self.zone_floors[kname] = [floor_lino(ca, cb, frng) for _ in range(4)]
+            elif gen == "marble":
+                self.zone_floors[kname] = [floor_marble(ca, cb, frng, i // 2) for i in range(4)]
+            elif gen == "carpet":
+                self.zone_floors[kname] = [floor_carpet(ca, frng) for _ in range(4)]
+            else:
+                self.zone_floors[kname] = [floor_tiles(ca, cb, frng) for _ in range(4)]
+        self.chairs = [make_chair(v) for v in range(2)]
+        self.shelves = [make_shelf(v) for v in range(3)]
+        self.lockers = [make_lockers(v) for v in range(2)]
+        self.sofa = make_sofa()
+        self.plant = make_plant()
+        self.hoop = make_hoop()
+        self.hoop_flipped = pygame.transform.rotate(self.hoop, 180)
+        self.bench = make_bench()
+        self.sink = make_sink()
+        self.stall = make_stall()
+        self.curtains = [make_curtain(v) for v in range(2)]
+        self.table_cache = {}
         self.key_icon = make_key_icon()
         self.note_icon = make_note_icon()
         self.glow_green = make_glow((90, 255, 150), 90)
@@ -785,6 +1202,14 @@ class Assets:
         self.red.fill((255, 20, 20))
         self.black = pygame.Surface((SW, SH))
         self.black.fill((0, 0, 0))
+
+    def table(self, l, r, u, d):
+        k = (l, r, u, d)
+        t = self.table_cache.get(k)
+        if t is None:
+            t = make_table(l, r, u, d)
+            self.table_cache[k] = t
+        return t
 
     def rotated(self, key, img, deg):
         q = int(round(deg / 15.0)) % 24
@@ -888,6 +1313,7 @@ class Level:
         self.stairs = []
         self.exits = []
         self.zones = []
+        self.zone_kind = {}
         self.spawn = None
         for ty, row in enumerate(self.rows):
             for tx, ch in enumerate(row):
@@ -901,8 +1327,9 @@ class Level:
                     self.stairs.append(Stair(ch, tx, ty))
                 elif ch == "X":
                     self.exits.append(pygame.Rect(tx * TILE, ty * TILE, TILE, TILE))
-                elif ch == "S":
+                elif ch in ZONE_CHARS:
                     self.zones.append((tx, ty))
+                    self.zone_kind[(tx, ty)] = ch
                 elif ch == "P":
                     self.spawn = pygame.math.Vector2(tx * TILE + TILE // 2, ty * TILE + TILE // 2)
         if self.spawn is None and self.stairs:
@@ -937,7 +1364,7 @@ class Level:
 
     def blocks_vision(self, tx, ty):
         c = self.ch(tx, ty)
-        if c in "#CX":
+        if c in VISION_CHARS:
             return True
         d = self.doors.get((tx, ty))
         return d is not None and d.solid()
@@ -1016,14 +1443,14 @@ class Level:
         cells.reverse()
         pts = [pygame.math.Vector2(cx * TILE + TILE / 2.0, cy * TILE + TILE / 2.0) for cx, cy in cells]
         pts[-1] = goal_v
-        # спрямление пути
+        # спрямление пути (жадно вперёд)
         res = []
         cur = pygame.math.Vector2(start.x, start.y)
         i = 0
         while i < len(pts):
-            j = len(pts) - 1
-            while j > i and not self.line_walkable(cur, pts[j]):
-                j -= 1
+            j = i
+            while j + 1 < len(pts) and self.line_walkable(cur, pts[j + 1]):
+                j += 1
             res.append(pts[j])
             cur = pts[j]
             i = j + 1
@@ -1035,13 +1462,24 @@ class Level:
         surf = pygame.Surface((self.px_w, self.px_h))
         surf.fill(BG_COLOR)
         floors, walls = A.floors[self.theme], A.walls[self.theme]
+        kind_at = {}
+        for zx0, zy0, zx1, zy1, kname in self.data.get("zones", []):
+            for zy in range(zy0, zy1 + 1):
+                for zx in range(zx0, zx1 + 1):
+                    kind_at[(zx, zy)] = kname
         for ty in range(self.h):
             for tx in range(self.w):
                 x, y = tx * TILE, ty * TILE
                 if self.rows[ty][tx] == "#":
                     surf.blit(walls[(tx * 7 + ty * 3) % 4], (x, y))
                 else:
-                    surf.blit(floors[((tx + ty) & 1) * 2 + ((tx * 3 + ty * 5) & 1)], (x, y))
+                    fl = A.zone_floors[kind_at[(tx, ty)]] if (tx, ty) in kind_at else floors
+                    surf.blit(fl[((tx + ty) & 1) * 2 + ((tx * 3 + ty * 5) & 1)], (x, y))
+        for op in self.data.get("decor", []):
+            if op[0] == "court":
+                draw_court(surf, op[1], op[2], op[3], op[4])
+            elif op[0] == "stage_rim":
+                draw_stage_rim(surf, op[1], op[2], op[3])
         for ty in range(self.h):
             for tx in range(self.w):
                 if self.rows[ty][tx] == "#":
@@ -1051,6 +1489,11 @@ class Level:
                     surf.blit(A.shadow_top, (x, y))
                 if self.ch(tx - 1, ty) == "#":
                     surf.blit(A.shadow_left, (x, y))
+        for op in self.data.get("decor", []):
+            if op[0] == "board":
+                draw_board(surf, op[1], op[2], op[3])
+            elif op[0] == "poster":
+                draw_poster(surf, op[1], op[2], op[3])
         for ty in range(self.h):
             for tx in range(self.w):
                 c = self.rows[ty][tx]
@@ -1059,18 +1502,50 @@ class Level:
                     surf.blit(A.desks[(tx * 5 + ty) % 4], (x, y))
                 elif c == "C":
                     surf.blit(A.pillar, (x, y))
+                elif c == "H":
+                    surf.blit(A.chairs[(tx + ty) % 2], (x, y))
+                elif c == "T":
+                    surf.blit(A.table(self.ch(tx - 1, ty) == "T", self.ch(tx + 1, ty) == "T",
+                                      self.ch(tx, ty - 1) == "T", self.ch(tx, ty + 1) == "T"), (x, y))
+                elif c == "M":
+                    surf.blit(A.shelves[(tx * 3 + ty) % 3], (x, y))
+                elif c == "O":
+                    surf.blit(A.sofa, (x, y))
+                elif c == "F":
+                    surf.blit(A.plant, (x, y))
+                elif c == "Y":
+                    surf.blit(A.hoop_flipped if self.ch(tx, ty + 1) == "#" else A.hoop, (x, y))
+                elif c == "G":
+                    surf.blit(A.bench, (x, y))
+                elif c == "E":
+                    surf.blit(A.lockers[(tx + ty) % 2], (x, y))
+                elif c == "Z":
+                    surf.blit(A.sink, (x, y))
                 elif c in "^v":
-                    surf.blit(A.stairs[c], (x, y))
+                    plain = self.ch(tx - 1, ty) == c or self.ch(tx, ty - 1) == c
+                    surf.blit(A.stairs[c + "p" if plain else c], (x, y))
                 elif c == "X":
-                    left = self.ch(tx + 1, ty) == "X"
-                    surf.blit(A.exit_left if left else A.exit_right, (x, y))
-                    if left:
-                        sign = pygame.Surface((70, 22), pygame.SRCALPHA)
-                        pygame.draw.rect(sign, (20, 120, 60), (0, 0, 70, 22), border_radius=5)
-                        pygame.draw.rect(sign, (150, 255, 190), (0, 0, 70, 22), 2, border_radius=5)
-                        txt = A.fonts["tiny"].render("ВЫХОД", True, (230, 255, 235))
-                        sign.blit(txt, txt.get_rect(center=(35, 11)))
-                        surf.blit(sign, (x + TILE - 35, y - 26))
+                    if self.ch(tx, ty + 1) == "X" or self.ch(tx, ty - 1) == "X":
+                        top = self.ch(tx, ty + 1) == "X"
+                        surf.blit(A.exit_v_top if top else A.exit_v_bottom, (x, y))
+                        if top:
+                            sign = pygame.Surface((70, 22), pygame.SRCALPHA)
+                            pygame.draw.rect(sign, (20, 120, 60), (0, 0, 70, 22), border_radius=5)
+                            pygame.draw.rect(sign, (150, 255, 190), (0, 0, 70, 22), 2, border_radius=5)
+                            txt = A.fonts["tiny"].render("ВЫХОД", True, (230, 255, 235))
+                            sign.blit(txt, txt.get_rect(center=(35, 11)))
+                            sx = x - 76 if self.ch(tx - 1, ty) != "#" else x + TILE + 6
+                            surf.blit(sign, (sx, y + TILE - 11))
+                    else:
+                        left = self.ch(tx + 1, ty) == "X"
+                        surf.blit(A.exit_left if left else A.exit_right, (x, y))
+                        if left:
+                            sign = pygame.Surface((70, 22), pygame.SRCALPHA)
+                            pygame.draw.rect(sign, (20, 120, 60), (0, 0, 70, 22), border_radius=5)
+                            pygame.draw.rect(sign, (150, 255, 190), (0, 0, 70, 22), 2, border_radius=5)
+                            txt = A.fonts["tiny"].render("ВЫХОД", True, (230, 255, 235))
+                            sign.blit(txt, txt.get_rect(center=(35, 11)))
+                            surf.blit(sign, (x + TILE - 35, y - 26))
         for tx, ty, text in self.data["labels"]:
             img = A.fonts["small"].render(text, True, (255, 255, 255))
             img.set_alpha(110)
@@ -1086,8 +1561,16 @@ class Level:
             d.draw(surf, ox, oy)
 
     def draw_zones(self, surf, ox, oy):
+        A = self.assets
         for tx, ty in self.zones:
-            surf.blit(self.assets.coats[(tx * 3 + ty) % 4], (tx * TILE - ox, ty * TILE - oy))
+            kind = self.zone_kind.get((tx, ty), "S")
+            if kind == "Q":
+                img = A.curtains[(tx + ty) % 2]
+            elif kind == "W":
+                img = A.stall
+            else:
+                img = A.coats[(tx * 3 + ty) % 4]
+            surf.blit(img, (tx * TILE - ox, ty * TILE - oy))
 
     #логика
     def update(self, dt, player, game):
@@ -2572,7 +3055,7 @@ class Game:
             obj = lvl.data["obj_done"] if lvl.boss.dead else lvl.data["obj_find"]
         elif self.alarm:
             obj = "Все страницы собраны! Спускайся на 1 этаж и беги к главному выходу!" \
-                if self.floor != len(FLOORS) - 1 else "Все страницы собраны! Беги к главному выходу внизу холла!"
+                if self.floor != len(FLOORS) - 1 else "Все страницы собраны! Беги к главному выходу в холле!"
         lines = wrap_text(self.F["small"], obj, 330)
         panel(s, (SW - 366, 16, 350, 46 + 24 * len(lines)))
         blit_text(s, self.F["bold"], "ЦЕЛЬ", (150, 200, 255), (SW - 350, 24))
