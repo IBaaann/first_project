@@ -20,8 +20,8 @@ BG_COLOR = (12, 14, 22)
 GOLD = (255, 205, 100)
 WHITE = (240, 240, 245)
 SOLID_CHARS = "#BCXHTMOFYGEZ" # стены, парты, колонны, выход, мебель
-VISION_CHARS = "#CXME"        # что закрывает обзор учителям
-ZONE_CHARS = "SQW"            # места, где можно спрятаться (куртки, кулисы, кабинки)
+VISION_CHARS = "#CXME"# что закрывает обзор учителям
+ZONE_CHARS = "SQW"  # места, где можно спрятаться (куртки, кулисы, кабинки)
 FONT_NAMES = "segoeui,arial,helvetica,dejavusans,liberationsans,notosans,freesans"
 
 
@@ -144,7 +144,7 @@ def floor3():
         name="3 этаж", subtitle="Кабинеты",
         labels=[(1, 1, "Каб. физики"), (11, 1, "Учительская"), (21, 1, "Биология"),
                 (1, 11, "Каб. 13"), (11, 11, "Литература"), (21, 11, "Лестница")],
-        teachers=[dict(kind="zavuch",
+        teachers=[dict(kind="himichka",
                        patrol=[(2, 8), (13, 8), (15, 12), (15, 8), (26, 8), (25, 12), (25, 8)])],
         note=dict(title="Страница 1 из 3",
                   text="ВЕДОМОСТЬ ВЫПУСКНОГО ЭКЗАМЕНА\n\nНапротив каждой фамилии — сумма. "
@@ -222,9 +222,9 @@ def floor1():
     b.room(38, 1, 39, 2)        # туалет (муж.)
     b.room(41, 1, 42, 2)        # туалет (жен.)
     # ---- двери (красные на макете) --------------------------------------
-    b.many([(11, 17), (11, 20), (16, 26), (20, 26), (24, 26), (29, 26), (42, 23),
+    b.many([(11, 17), (11, 20), (16, 26), (20, 26), (24, 26), (35, 26), (42, 23),
             (44, 4), (44, 9), (44, 14), (38, 3), (41, 3)], "D")
-    b.put(35, 26, "L")                      # кабинет директора заперт
+    b.put(29, 26, "L")                      # кабинет зам. директоров заперт
     b.many([(49, 29), (49, 30)], "X")       # выход на улицу
     # ---- физкультурный зал ----------------------------------------------
     b.many([(9, 1), (9, 12)], "Y")          # баскетбольные кольца
@@ -256,6 +256,7 @@ def floor1():
     b.put(25, 27, "F")
     # ---- кабинет зам. директоров -----------------------------------------
     b.many([(28, 30), (29, 30)], "T")
+    b.put(30, 31, "n")                      # страница журнала
     b.many([(27, 32), (28, 32), (29, 32), (30, 32)], "M")
     b.many([(27, 28), (27, 29)], "O")
     b.put(30, 27, "F")
@@ -265,13 +266,13 @@ def floor1():
     b.put(34, 28, "F")
     b.many([(33, 31), (34, 31)], "T")
     b.many([(32, 30), (32, 31), (32, 32)], "M")
-    b.put(34, 32, "n")                      # страница журнала
+    b.put(34, 32, "k")                      # ключ лежит у директора за столом
     # ---- гардероб --------------------------------------------------------
     for y in (28, 30):
         for x in (37, 38, 39):
             b.put(x, y, "S")
     b.put(41, 29, "G")
-    b.put(41, 31, "k")                      # ключ
+    b.many([(49, 13), (49, 9), (46, 5)], "r")   # петарды в младших классах
     # ---- холл-вестибюль --------------------------------------------------
     b.many([(44, 26), (47, 26), (44, 29), (47, 29)], "C")
     b.many([(48, 24), (48, 25)], "T")
@@ -336,17 +337,23 @@ def floor1():
                  patrol=[(12, 26), (13, 35), (12, 39), (3, 39), (7, 43), (7, 46), (13, 46), (13, 40)]),
             dict(kind="zavuch",
                  patrol=[(15, 24), (21, 24), (21, 28), (21, 24), (24, 24), (24, 30), (24, 24), (29, 24),
-                         (29, 28), (29, 24), (40, 24), (40, 29), (40, 24), (45, 24), (46, 31), (44, 27),
+                         (34, 24), (29, 24), (40, 24), (40, 29), (40, 24), (45, 24), (46, 31), (44, 27),
                          (41, 24)]),
             dict(kind="guard",
                  patrol=[(40, 6), (39, 2), (40, 6), (46, 4), (40, 8), (47, 7), (40, 13), (47, 13),
                          (40, 17), (39, 20), (40, 17)]),
+            dict(kind="director", patrol=[(34, 30)], angle=-1.33),   # сидит у себя в кабинете
         ],
+        bang=[(38, 2), (42, 2)],
         note=dict(title="Страница 3 из 3",
                   text="НАКЛАДНАЯ СТОРОЖКИ\n\n«Михалыч: ночью выдал ключи от кабинетов. "
                        "Доля сторожа — 30%. Остальное — Борису Сергеевичу».\n\n"
                        "Теперь всё сходится. Осталось выбраться отсюда."),
-        obj_find="Возьми ключ в гардеробе и открой кабинет директора — там последняя страница.",
+        obj_find="Ключ лежит в кабинете директора. Найди петарду в младших классах и выведи директора из кабинета.",
+        obj_steps=dict(
+            petard="Взорви петарду в туалете (E): директор пойдёт проверять и оставит кабинет.",
+            lured="Директор ушла проверять туалет! Беги в её кабинет и возьми ключ.",
+            key="Ключ у тебя! Отопри кабинет зам. директоров — там последняя страница."),
         obj_done="Все страницы собраны! Беги к главному выходу в холле!",
     )
 
@@ -373,6 +380,10 @@ ARENA_IDX = 3
 TEACHER_TYPES = {
     "zavuch": dict(name="Зам. Директора - Владлена Леонидовна", speed=92, chase=190, fov=62, radius=300, reaction=0.65,
                    wait=0.9, quote="— Ваня?! Ты что тут делаешь ночью?! Мне монопинисуально почему ты здесь, беги кабанчиком ко мне в кабинет!"),
+    "director": dict(name="Директор школы - Маргарита Павловна", speed=88, chase=186, fov=66, radius=310, reaction=0.7,
+                     wait=1.0, quote="— Вот ты где! Ночью, в моём кабинете, да ещё и с петардами?! Завтра с родителями ко мне!"),
+    "himichka": dict(name="Химичка - Тамара Ивановна", speed=92, chase=190, fov=62, radius=300, reaction=0.65,
+                     wait=0.9, quote="— Попался, голубчик! Ты мне ещё за лабораторную должен!"),
     "physruk": dict(name="Физрук", speed=108, chase=212, fov=70, radius=270, reaction=0.55,
                     wait=0.5, quote="— Попался! Двадцать отжиманий и объяснительная!"),
     "guard": dict(name="Сторож", speed=80, chase=185, fov=48, radius=360, reaction=0.8,
@@ -691,33 +702,90 @@ def make_character(style, step):
     pygame.draw.ellipse(s, (0, 0, 0, 70), (c - 20, c - 17, 40, 36))
     specs = {
         "player": dict(body=(50, 190, 120), hair=(84, 52, 30), shoe=(235, 235, 240)),
-        "zavuch": dict(body=(196, 52, 62), hair=(70, 70, 82), shoe=(40, 30, 36)),
+        "zavuch": dict(body=(214, 28, 52), hair=(238, 208, 112), shoe=(150, 14, 38)),
         "physruk": dict(body=(48, 100, 205), hair=(32, 30, 30), shoe=(235, 235, 240)),
         "guard": dict(body=(104, 116, 92), hair=(160, 160, 160), shoe=(36, 36, 30)),
+        "director": dict(body=(38, 56, 108), hair=(196, 196, 208), shoe=(30, 26, 34)),
+        "himichka": dict(body=(232, 238, 244), hair=(150, 92, 52), shoe=(70, 70, 84)),
     }
     sp = specs[style]
+    skin = (240, 200, 170)
     fwd = 7 if step == 0 else -7
     for side, off in ((-1, fwd), (1, -fwd)):
-        pygame.draw.ellipse(s, sp["shoe"], (c + off - 6, c + side * 9 - 4, 12, 8))
-        pygame.draw.ellipse(s, shade(sp["shoe"], 0.5), (c + off - 6, c + side * 9 - 4, 12, 8), 1)
+        if style == "zavuch":
+            # туфли на каблуках: острый носок и тонкий каблук
+            fx, fy = c + off, c + side * 9
+            toe = [(fx - 4, fy - 3), (fx + 3, fy - 3), (fx + 10, fy), (fx + 3, fy + 3), (fx - 4, fy + 3)]
+            pygame.draw.polygon(s, sp["shoe"], toe)
+            pygame.draw.polygon(s, (70, 6, 20), toe, 1)
+            pygame.draw.circle(s, (30, 8, 14), (fx - 5, fy), 2)
+        else:
+            pygame.draw.ellipse(s, sp["shoe"], (c + off - 6, c + side * 9 - 4, 12, 8))
+            pygame.draw.ellipse(s, shade(sp["shoe"], 0.5), (c + off - 6, c + side * 9 - 4, 12, 8), 1)
     if style == "player":
         pygame.draw.rect(s, (205, 95, 40), (c - 20, c - 11, 12, 22), border_radius=4)
         pygame.draw.rect(s, (120, 50, 20), (c - 20, c - 11, 12, 22), 2, border_radius=4)
+    if style == "zavuch":
+        # юбка платья расходится колоколом
+        pygame.draw.ellipse(s, (232, 46, 70), (c - 17, c - 21, 28, 42))
+        pygame.draw.ellipse(s, (120, 10, 30), (c - 17, c - 21, 28, 42), 2)
+        pygame.draw.line(s, (170, 16, 40), (c - 12, c - 14), (c - 4, c - 4), 1)
+        pygame.draw.line(s, (170, 16, 40), (c - 12, c + 14), (c - 4, c + 4), 1)
     pygame.draw.ellipse(s, sp["body"], (c - 10, c - 18, 22, 36))
     pygame.draw.ellipse(s, shade(sp["body"], 0.55), (c - 10, c - 18, 22, 36), 2)
-    for side in (-1, 1):
-        pygame.draw.circle(s, sp["body"], (c + 8, c + side * 16), 5)
-        pygame.draw.circle(s, shade(sp["body"], 0.55), (c + 8, c + side * 16), 5, 1)
-        pygame.draw.circle(s, (240, 200, 170), (c + 12, c + side * 16), 3)
+    if style == "zavuch":
+        # открытые плечи, платье без рукавов
+        for side in (-1, 1):
+            pygame.draw.circle(s, skin, (c + 8, c + side * 16), 5)
+            pygame.draw.circle(s, (210, 160, 134), (c + 8, c + side * 16), 5, 1)
+            pygame.draw.circle(s, skin, (c + 12, c + side * 16), 3)
+        pygame.draw.ellipse(s, skin, (c + 6, c - 8, 7, 16))
+    elif style == "director":
+        for side in (-1, 1):
+            pygame.draw.circle(s, sp["body"], (c + 8, c + side * 16), 5)
+            pygame.draw.circle(s, shade(sp["body"], 0.55), (c + 8, c + side * 16), 5, 1)
+            pygame.draw.circle(s, skin, (c + 12, c + side * 16), 3)
+        pygame.draw.line(s, (220, 220, 232), (c + 6, c - 8), (c + 6, c + 8), 2)
+        pygame.draw.circle(s, (230, 200, 90), (c + 4, c - 12), 2)
+    else:
+        for side in (-1, 1):
+            pygame.draw.circle(s, sp["body"], (c + 8, c + side * 16), 5)
+            pygame.draw.circle(s, shade(sp["body"], 0.55), (c + 8, c + side * 16), 5, 1)
+            pygame.draw.circle(s, skin, (c + 12, c + side * 16), 3)
     if style == "guard":
         pygame.draw.rect(s, (60, 60, 60), (c + 12, c + 13, 14, 7), border_radius=2)
         pygame.draw.rect(s, (255, 240, 150), (c + 24, c + 13, 4, 7))
-    pygame.draw.circle(s, sp["hair"], (c, c), 11)
-    pygame.draw.ellipse(s, (240, 200, 170), (c + 1, c - 8, 11, 16))
     if style == "zavuch":
-        pygame.draw.circle(s, sp["hair"], (c - 11, c), 6)
-        pygame.draw.circle(s, (20, 20, 30), (c + 8, c - 4), 2)
-        pygame.draw.circle(s, (20, 20, 30), (c + 8, c + 4), 2)
+        # длинные волосы, ложатся на спину
+        pygame.draw.ellipse(s, sp["hair"], (c - 22, c - 13, 24, 26))
+        pygame.draw.ellipse(s, shade(sp["hair"], 0.6), (c - 22, c - 13, 24, 26), 1)
+        pygame.draw.ellipse(s, sp["hair"], (c - 15, c - 17, 14, 12))
+        pygame.draw.ellipse(s, sp["hair"], (c - 15, c + 5, 14, 12))
+    if style == "director":
+        pygame.draw.circle(s, shade(sp["hair"], 0.8), (c - 12, c), 6)
+        pygame.draw.circle(s, shade(sp["hair"], 0.5), (c - 12, c), 6, 1)
+    if style == "himichka":
+        pygame.draw.circle(s, shade(sp["hair"], 0.85), (c - 11, c), 6)
+    pygame.draw.circle(s, sp["hair"], (c, c), 11)
+    pygame.draw.ellipse(s, skin, (c + 1, c - 8, 11, 16))
+    if style == "zavuch":
+        pygame.draw.ellipse(s, sp["hair"], (c - 1, c - 10, 8, 20))   # чёлка и пряди у лица
+        pygame.draw.ellipse(s, skin, (c + 3, c - 8, 9, 16))
+        for side in (-1, 1):
+            pygame.draw.circle(s, (20, 20, 30), (c + 8, c + side * 3), 2)           # обычные глаза
+            pygame.draw.circle(s, (255, 214, 90), (c - 1, c + side * 11), 2)       # серьги
+    elif style == "director":
+        for side in (-1, 1):
+            pygame.draw.circle(s, (20, 20, 30), (c + 9, c + side * 4), 2)
+            pygame.draw.circle(s, (60, 60, 80), (c + 9, c + side * 4), 4, 1)       # очки
+        pygame.draw.line(s, (60, 60, 80), (c + 9, c - 1), (c + 9, c + 1), 1)
+        pygame.draw.ellipse(s, (170, 60, 80), (c + 10, c - 2, 3, 4))
+    elif style == "himichka":
+        for side in (-1, 1):
+            pygame.draw.circle(s, (20, 20, 30), (c + 9, c + side * 4), 2)
+            pygame.draw.circle(s, (80, 170, 150), (c + 9, c + side * 4), 4, 1)     # защитные очки
+        pygame.draw.line(s, (80, 170, 150), (c + 9, c - 1), (c + 9, c + 1), 1)
+        pygame.draw.line(s, (180, 190, 200), (c - 2, c - 16), (c - 2, c + 16), 1)  # халат застёгнут
     elif style == "physruk":
         pygame.draw.ellipse(s, (210, 50, 50), (c - 8, c - 11, 20, 22))
         pygame.draw.rect(s, (210, 50, 50), (c + 8, c - 8, 7, 16))
@@ -1186,7 +1254,7 @@ class Assets:
         self.note_icon = make_note_icon()
         self.glow_green = make_glow((90, 255, 150), 90)
         self.chars = {}
-        for style in ("player", "zavuch", "physruk", "guard"):
+        for style in ("player", "zavuch", "physruk", "guard", "director", "himichka"):
             self.chars[style] = [make_character(style, 0), make_character(style, 1)]
         self.shadow_top = pygame.Surface((TILE, 14), pygame.SRCALPHA)
         for i in range(14):
@@ -1287,6 +1355,7 @@ class Progress:
         self.unlocked = set()
         self.keys = 0
         self.notes = 0
+        self.crackers = 0
 
     def copy(self):
         p = Progress()
@@ -1294,6 +1363,7 @@ class Progress:
         p.unlocked = set(self.unlocked)
         p.keys = self.keys
         p.notes = self.notes
+        p.crackers = self.crackers
         return p
 
 
@@ -1320,9 +1390,9 @@ class Level:
                 if ch in "DL":
                     locked = ch == "L" and (idx, tx, ty) not in progress.unlocked
                     self.doors[(tx, ty)] = Door(tx, ty, self._door_vertical(tx, ty), locked)
-                elif ch in "kn":
+                elif ch in "knr":
                     if (idx, tx, ty) not in progress.collected:
-                        self.items.append(Item("key" if ch == "k" else "note", tx, ty))
+                        self.items.append(Item({"k": "key", "n": "note", "r": "petard"}[ch], tx, ty))
                 elif ch in "^v":
                     self.stairs.append(Stair(ch, tx, ty))
                 elif ch == "X":
@@ -1335,7 +1405,10 @@ class Level:
         if self.spawn is None and self.stairs:
             self.spawn = pygame.math.Vector2(self.stairs[0].center)
         self.zone_rects = [pygame.Rect(tx * TILE, ty * TILE, TILE, TILE) for tx, ty in self.zones]
-        self.teachers = [Teacher(self, t["kind"], t["patrol"]) for t in data["teachers"]]
+        self.teachers = [Teacher(self, t["kind"], t["patrol"], t.get("angle")) for t in data["teachers"]]
+        self.bang_spots = [pygame.math.Vector2(tx * TILE + TILE / 2.0, ty * TILE + TILE / 2.0)
+                           for tx, ty in data.get("bang", [])]
+        self.flashes = []
         self.boss = None
         if data.get("boss"):
             self.boss = Boss(self, pygame.math.Vector2(data["boss"][0] * TILE + TILE // 2,
@@ -1554,11 +1627,29 @@ class Level:
 
     def draw_under(self, surf, ox, oy, t):
         for it in self.items:
-            icon = self.assets.key_icon if it.kind == "key" else self.assets.note_icon
+            icon = {"key": self.assets.key_icon, "petard": self.assets.cracker_icon}.get(it.kind, self.assets.note_icon)
             bob = math.sin(t * 3.0 + it.phase) * 3
             surf.blit(icon, (it.tx * TILE - ox, int(it.ty * TILE - oy + bob)))
         for d in self.doors.values():
             d.draw(surf, ox, oy)
+        for pos, age in self.flashes:
+            k = age / 0.7
+            r = int(24 + 120 * k)
+            fl = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
+            pygame.draw.circle(fl, (255, 200, 90, int(170 * (1 - k))), (r, r), r)
+            pygame.draw.circle(fl, (255, 250, 220, int(220 * (1 - k))), (r, r), max(2, r // 2))
+            surf.blit(fl, (int(pos.x - ox - r), int(pos.y - oy - r)))
+
+    def bang(self, game, pos):
+        """Петарда взорвана: директор идёт проверять, другие учителя рядом тоже слышат."""
+        self.flashes.append([pygame.math.Vector2(pos), 0.0])
+        lured = False
+        for t in self.teachers:
+            if t.kind == "director":
+                lured = t.investigate(self, pos, 9.0) or lured
+            elif (t.pos - pos).length() < 420:
+                t.investigate(self, pos, 5.0)
+        return lured
 
     def draw_zones(self, surf, ox, oy):
         A = self.assets
@@ -1591,6 +1682,9 @@ class Level:
                         d.set_open(False)
         for tch in self.teachers:
             tch.update(dt, player, self, game)
+        for f in self.flashes:
+            f[1] += dt
+        self.flashes = [f for f in self.flashes if f[1] < 0.7]
         if self.boss is not None:
             self.boss.update(dt, player, self, game)
 
@@ -1682,7 +1776,7 @@ class Player:
 
 
 class Teacher:
-    def __init__(self, level, kind, patrol_tiles):
+    def __init__(self, level, kind, patrol_tiles, post_angle=None):
         cfg = TEACHER_TYPES[kind]
         self.kind = kind
         self.cfg = cfg
@@ -1692,8 +1786,9 @@ class Teacher:
         self.hitbox = pygame.Rect(0, 0, 24, 24)
         self.hitbox.center = (int(self.pos.x), int(self.pos.y))
         self.idx = 1 % len(self.patrol)
-        self.angle = 0.0
-        self.want_angle = 0.0
+        self.post_angle = post_angle
+        self.angle = post_angle if post_angle is not None else 0.0
+        self.want_angle = self.angle
         self.state = "PATROL"# PATROL/CHASE/SEARCH/STUNNED
         self.alert = 0.0
         self.sees = False
@@ -1721,6 +1816,18 @@ class Teacher:
 
     def set_path(self, level, goal):
         self.path = level.find_path(self.pos, goal)
+
+    def investigate(self, level, pos, secs):
+        """Услышал шум: идёт к месту, осматривается secs секунд, потом возвращается на пост."""
+        if self.state in ("STUNNED", "CHASE"):
+            return False
+        self.state = "SEARCH"
+        self.search_t = secs
+        self.alert = 0.0
+        self.hear_cd = 6.0
+        self.wait_t = 0.0
+        self.set_path(level, pygame.math.Vector2(pos))
+        return True
 
     def face(self, vec):
         if vec.length_squared() > 0.01:
@@ -1857,6 +1964,9 @@ class Teacher:
                         if not self.path:
                             self.idx = (self.idx + 1) % len(self.patrol)
                 self.follow(dt, cfg["speed"] * mult)
+            if (self.post_angle is not None and len(self.patrol) == 1 and not self.path
+                    and (self.patrol[0] - self.pos).length() < 8):
+                self.want_angle = self.post_angle      # стоит на посту и смотрит на дверь
         self.angle += clamp(angle_diff(self.want_angle, self.angle), -turn * dt, turn * dt)
 
     #отрисовка
@@ -2602,6 +2712,10 @@ class Game:
             if tch.can_trip():
                 dist = (tch.pos - p.pos).length()
                 consider(dist, 58, "teacher", tch, "Подставить ногу (%s)" % tch.cfg["name"], bonus=20)
+        for sp in lvl.bang_spots:
+            label = ("Взорвать петарду в туалете (%d)" % self.progress.crackers if self.progress.crackers > 0
+                     else "Нужна петарда (поищи в младших классах)")
+            consider((sp - p.pos).length(), 80, "bang", sp, label, bonus=30)
         if lvl.boss is not None and not lvl.boss.dead and p.cracks < 3:
             for q in lvl.boss.pickups:
                 consider((q - p.pos).length(), 70, "cracker", q, "Подобрать петарду (%d/3)" % p.cracks, bonus=10)
@@ -2648,6 +2762,18 @@ class Game:
         elif kind == "stairs":
             if self.stair_cd <= 0:
                 self.go_stairs(obj)
+        elif kind == "bang":
+            if self.progress.crackers <= 0:
+                self.sfx.play("locked")
+                self.toast("Нужна петарда. Поищи в классах младших классов.", (255, 150, 120))
+                return
+            self.progress.crackers -= 1
+            self.sfx.play("boom")
+            self.shake = max(self.shake, 0.3)
+            if lvl.bang(self, obj):
+                self.toast("БАХ! Директор пошла проверять, что случилось!", (255, 220, 130))
+            else:
+                self.toast("БАХ! Но директор сейчас занята другим…", (255, 190, 120))
         elif kind == "cracker":
             for i, q in enumerate(lvl.boss.pickups):
                 if q is obj:
@@ -2775,7 +2901,12 @@ class Game:
             if p.hitbox.colliderect(it.rect.inflate(14, 14)):
                 lvl.items.remove(it)
                 self.progress.collected.add((self.floor, it.tx, it.ty))
-                if it.kind == "key":
+                if it.kind == "petard":
+                    self.progress.crackers += 1
+                    self.sfx.play("pick")
+                    self.toast("Петарда! Взорви её в туалете — директор выйдет из кабинета.", (255, 190, 120))
+                    self.save_checkpoint()
+                elif it.kind == "key":
                     self.progress.keys += 1
                     self.sfx.play("pick")
                     self.toast("Найден ключ! Он подойдёт к запертой двери.", GOLD)
@@ -3030,6 +3161,9 @@ class Game:
         blit_text(s, self.F["norm"], "× %d" % self.progress.keys, WHITE, (66, 60))
         s.blit(pygame.transform.smoothscale(self.assets.note_icon, (34, 34)), (150, 56))
         blit_text(s, self.F["norm"], "%d / %d" % (self.progress.notes, NOTES_NEEDED), WHITE, (188, 60))
+        if lvl.bang_spots:
+            s.blit(pygame.transform.smoothscale(self.assets.cracker_icon, (34, 34)), (240, 56))
+            blit_text(s, self.F["norm"], "× %d" % self.progress.crackers, WHITE, (278, 60))
         chase = any(t.state == "CHASE" for t in lvl.teachers)
         top = max([t.alert for t in lvl.teachers] + [0.0])
         if chase:
@@ -3051,6 +3185,14 @@ class Game:
 
         obj = lvl.data["obj_done"] if (self.floor, *self._note_tile()) in self.progress.collected \
             else lvl.data["obj_find"]
+        if lvl.boss is None and "obj_steps" in lvl.data and obj == lvl.data["obj_find"]:
+            st = lvl.data["obj_steps"]
+            if self.progress.keys > 0:
+                obj = st["key"]
+            elif any(t.kind == "director" and t.state == "SEARCH" for t in lvl.teachers):
+                obj = st["lured"]
+            elif self.progress.crackers > 0:
+                obj = st["petard"]
         if lvl.boss is not None:
             obj = lvl.data["obj_done"] if lvl.boss.dead else lvl.data["obj_find"]
         elif self.alarm:
