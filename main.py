@@ -1131,6 +1131,27 @@ def make_stove(variant):
         pygame.draw.rect(s, (90, 96, 108), (28, 52, 8, 7), border_radius=2)
     return s
 
+def make_crates(variant):
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 70), (5, 7, 58, 56))
+    if variant % 2 == 0:  # деревянный ящик
+        wood = (176, 132, 78)
+        pygame.draw.rect(s, wood, (3, 3, 58, 58))
+        pygame.draw.rect(s, shade(wood, 0.5), (3, 3, 58, 58), 3)
+        for k in range(1, 4):
+            pygame.draw.line(s, shade(wood, 0.7), (3, 3 + k * 14), (60, 3 + k * 14), 1)
+        pygame.draw.line(s, shade(wood, 0.55), (6, 6), (58, 58), 3)
+        pygame.draw.line(s, shade(wood, 0.55), (58, 6), (6, 58), 3)
+    else:  # картонные коробки
+        card = (200, 164, 112)
+        pygame.draw.rect(s, card, (4, 5, 34, 34))
+        pygame.draw.rect(s, shade(card, 0.6), (4, 5, 34, 34), 2)
+        pygame.draw.rect(s, (230, 220, 190), (17, 5, 8, 34))
+        pygame.draw.rect(s, shade(card, 1.08), (28, 30, 32, 30))
+        pygame.draw.rect(s, shade(card, 0.6), (28, 30, 32, 30), 2)
+        pygame.draw.rect(s, (230, 220, 190), (41, 30, 7, 30))
+    return s
+
 def draw_court(surf, x0, y0, x1, y1):
     col = (250, 250, 250)
     r = pygame.Rect(int(x0 * TILE), int(y0 * TILE), int((x1 - x0) * TILE), int((y1 - y0) * TILE))
