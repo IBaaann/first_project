@@ -1152,6 +1152,19 @@ def make_crates(variant):
         pygame.draw.rect(s, (230, 220, 190), (41, 30, 7, 30))
     return s
 
+def make_ballcart():
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 70), (6, 8, 56, 54), border_radius=8)
+    pygame.draw.rect(s, (96, 108, 122), (4, 4, 56, 56), border_radius=8)
+    pygame.draw.rect(s, (50, 58, 70), (4, 4, 56, 56), 3, border_radius=8)
+    for bx, by, col in ((20, 20, (232, 120, 40)), (42, 20, (240, 240, 244)), (20, 42, (90, 170, 90)),
+                        (42, 42, (232, 120, 40)), (31, 31, (220, 70, 70))):
+        pygame.draw.circle(s, col, (bx, by), 9)
+        pygame.draw.circle(s, shade(col, 0.5), (bx, by), 9, 2)
+        pygame.draw.line(s, shade(col, 0.5), (bx - 8, by), (bx + 8, by), 1)
+    return s
+
+
 def draw_court(surf, x0, y0, x1, y1):
     col = (250, 250, 250)
     r = pygame.Rect(int(x0 * TILE), int(y0 * TILE), int((x1 - x0) * TILE), int((y1 - y0) * TILE))
