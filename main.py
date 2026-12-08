@@ -1,7 +1,10 @@
+import os
 import sys
+import json
 import math
 import random
 import array
+import threading
 from collections import deque
 
 import pygame
@@ -428,6 +431,7 @@ def floor1():
             dict(kind="director", patrol=[(34, 30)], angle=-1.33),   # сидит у себя в кабинете
         ],
         bang=[(38, 2), (42, 2)],
+        music_zone=(1, 38, 14, 50),
         note=dict(title="Страница 3 из 3",
                   text="НАКЛАДНАЯ СТОРОЖКИ\n\n«Михалыч: ночью выдал ключи от кабинетов. "
                        "Доля сторожа — 30%. Остальное — Борису Сергеевичу».\n\n"
@@ -970,9 +974,9 @@ def draw_heart(surf, cx, cy, size, color):
                                            (cx, cy + size * 0.5)]))
 
 
-# --------------------------------------------------------------------------
+
 # Текстуры помещений 1 этажа (процедурные)
-# --------------------------------------------------------------------------
+
 POSTER_COLORS = {"red": (200, 70, 70), "blue": (70, 110, 200), "green": (80, 160, 100),
                  "yellow": (226, 190, 70), "gold": (214, 170, 60), "purple": (140, 90, 190)}
 
@@ -2636,6 +2640,150 @@ class Boss:
 
 
 
+# музыка
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MUSIC_DIRS = [os.path.join(BASE_DIR, "music"), os.path.join(os.getcwd(), "music")]
+SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
+MUSIC_FILES = {
+    "menu": ("last_crismas.mp3", "last_crismas.ogg"),
+    "game": ("gameplay.ogg", "gameplay.mp3", "gameplay.m4a"),
+    "final": ("final.ogg", "final.mp3", "final.m4a"),
+    "hall": ("kabinet.mp3", "kabinet.ogg"),
+}
+MUSIC_LEVELS = {"menu": 0.6, "game": 0.28, "final": 0.5, "hall": 0.42}
+MUSIC_DUCK = 0.3
+HALL_DUCK = 0.85
+HALL_RANGE = TILE * 9
+MUSIC_DEFAULT_VOLUME = 0.7
+
+
+def find_music(name):
+    for folder in MUSIC_DIRS:
+        for fn in MUSIC_FILES[name]:
+            path = os.path.join(folder, fn)
+            if os.path.isfile(path):
+                yield path
+
+
+class Music:
+    def __init__(self):
+        self.enabled = False
+        self.master = MUSIC_DEFAULT_VOLUME
+        self.cur = None
+        self.fade = 0.0
+        self.duck_cur = 1.0
+        self.extra_cur = 1.0
+        self.hall_cur = 0.0
+        self.hall_sound = None
+        self.hall_loading = False
+        self.hall_chan = None
+        self.load_settings()
+        try:
+            if not pygame.mixer.get_init():
+                pygame.mixer.init()
+            if pygame.mixer.get_init():
+                pygame.mixer.set_reserved(1)
+                self.hall_chan = pygame.mixer.Channel(0)
+                self.enabled = True
+        except Exception:
+            self.enabled = False
+
+    # громкость музыки из файла настроек
+    def load_settings(self):
+        try:
+            with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
+                self.master = clamp(float(json.load(f)["music_volume"]), 0.0, 1.0)
+        except Exception:
+            self.master = MUSIC_DEFAULT_VOLUME
+
+    def save_settings(self):
+        try:
+            with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+                json.dump({"music_volume": round(self.master, 3)}, f)
+        except Exception:
+            pass
+
+    def set_master(self, v):
+        self.master = clamp(v, 0.0, 1.0)
+
+    # фоновая загрузка музыки актового зала
+    def preload_hall(self):
+        if not self.enabled or self.hall_sound is not None or self.hall_loading:
+            return
+        self.hall_loading = True
+        threading.Thread(target=self._load_hall, daemon=True).start()
+
+    def _load_hall(self):
+        try:
+            for path in find_music("hall"):
+                try:
+                    self.hall_sound = pygame.mixer.Sound(path)
+                    break
+                except Exception:
+                    continue
+        finally:
+            self.hall_loading = False
+
+    def _switch(self, name):
+        try:
+            pygame.mixer.music.stop()
+        except Exception:
+            pass
+        self.cur = name
+        self.fade = 0.0
+        if name is None:
+            return
+        for path in find_music(name):
+            try:
+                pygame.mixer.music.load(path)
+                pygame.mixer.music.set_volume(0.0)
+                pygame.mixer.music.play(-1)
+                return
+            except Exception:
+                continue
+
+    # обновление музыки каждый кадр
+    def update(self, dt, track, duck, extra, hall, muted):
+        if not self.enabled:
+            return
+        k = min(1.0, dt * 3.0)
+        self.duck_cur += (duck - self.duck_cur) * k
+        self.extra_cur += (extra - self.extra_cur) * k
+        if self.cur != track:
+            self.fade = max(0.0, self.fade - dt / 1.1)
+            if self.fade <= 0.0:
+                self._switch(track)
+        else:
+            self.fade = min(1.0, self.fade + dt / 1.6)
+        step = dt * 1.2
+        goal = hall if hall is not None else 0.0
+        self.hall_cur += clamp(goal - self.hall_cur, -step, step)
+        loud = 0.0 if muted else self.master * self.extra_cur
+        main = 0.0
+        if self.cur is not None:
+            main = MUSIC_LEVELS[self.cur] * self.fade * self.duck_cur * loud
+            if self.cur == "game":
+                main *= 1.0 - HALL_DUCK * self.hall_cur
+        try:
+            pygame.mixer.music.set_volume(clamp(main, 0.0, 1.0))
+        except Exception:
+            pass
+        self._update_hall(hall is not None, loud)
+
+    def _update_hall(self, active, loud):
+        chan, snd = self.hall_chan, self.hall_sound
+        if chan is None or snd is None:
+            return
+        try:
+            if active and not chan.get_busy():
+                chan.play(snd, loops=-1)
+            elif not active and self.hall_cur < 0.003 and chan.get_busy():
+                chan.stop()
+            chan.set_volume(clamp(MUSIC_LEVELS["hall"] * self.hall_cur * loud, 0.0, 1.0))
+        except Exception:
+            pass
+
+
 # Игра
 class Game:
     def __init__(self):
@@ -2649,6 +2797,11 @@ class Game:
         self.assets = Assets()
         self.F = self.assets.fonts
         self.sfx = Sfx()
+        self.music = Music()
+        self.back_scene = "menu"
+        self.settings_drag = False
+        self.settings_index = 0
+        self.slider_rect = pygame.Rect(SW // 2 - 260, 360, 520, 14)
         self.running = True
         self.t = 0.0
         self.scene = "menu"
@@ -2698,6 +2851,7 @@ class Game:
         return self.progress.notes >= NOTES_NEEDED
 
     def start_new_game(self):
+        self.music.preload_hall()
         self._reset_run_state()
         self.scene = "intro"
         self.slide = 0
@@ -2806,11 +2960,56 @@ class Game:
     def menu_items(self):
         return [("Начать игру", self.start_new_game),
                 ("Как играть", lambda: setattr(self, "scene", "help")),
+                ("Настройки", self.open_settings),
                 ("Звук: выкл" if self.sfx.muted else "Звук: вкл", self.toggle_sound),
                 ("Выход", lambda: setattr(self, "running", False))]
 
     def toggle_sound(self):
         self.sfx.muted = not self.sfx.muted
+
+    # настройки громкости
+    def open_settings(self):
+        self.back_scene = self.scene
+        self.scene = "settings"
+        self.settings_index = 0
+        self.settings_drag = False
+
+    def close_settings(self):
+        self.settings_drag = False
+        self.music.save_settings()
+        self.scene = self.back_scene
+
+    def volume_from_mouse(self, x):
+        r = self.slider_rect
+        self.music.set_master((x - r.left) / float(r.width))
+
+    def ev_settings(self, ev):
+        back_rect = pygame.Rect(0, 0, 300, 52)
+        back_rect.center = (SW // 2, 470)
+        if ev.type == pygame.KEYDOWN:
+            if ev.key in (pygame.K_ESCAPE, pygame.K_p):
+                self.close_settings()
+            elif ev.key in (pygame.K_UP, pygame.K_w, pygame.K_DOWN, pygame.K_s):
+                self.settings_index = 1 - self.settings_index
+                self.sfx.play("menu")
+            elif ev.key in (pygame.K_LEFT, pygame.K_a) and self.settings_index == 0:
+                self.music.set_master(round(self.music.master * 20 - 1) / 20.0)
+            elif ev.key in (pygame.K_RIGHT, pygame.K_d) and self.settings_index == 0:
+                self.music.set_master(round(self.music.master * 20 + 1) / 20.0)
+            elif self.is_confirm(ev) and self.settings_index == 1:
+                self.close_settings()
+        elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+            if self.slider_rect.inflate(30, 40).collidepoint(ev.pos):
+                self.settings_index = 0
+                self.settings_drag = True
+                self.volume_from_mouse(ev.pos[0])
+            elif back_rect.collidepoint(ev.pos):
+                self.close_settings()
+        elif ev.type == pygame.MOUSEMOTION and self.settings_drag:
+            self.volume_from_mouse(ev.pos[0])
+        elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1 and self.settings_drag:
+            self.settings_drag = False
+            self.music.save_settings()
 
     def ev_help(self, ev):
         if ev.type == pygame.KEYDOWN or (ev.type == pygame.MOUSEBUTTONDOWN):
@@ -2872,14 +3071,16 @@ class Game:
         if ev.key in (pygame.K_ESCAPE, pygame.K_p):
             self.scene = "play"
         elif ev.key in (pygame.K_UP, pygame.K_w):
-            self.pause_index = (self.pause_index - 1) % 3
+            self.pause_index = (self.pause_index - 1) % 4
         elif ev.key in (pygame.K_DOWN, pygame.K_s):
-            self.pause_index = (self.pause_index + 1) % 3
+            self.pause_index = (self.pause_index + 1) % 4
         elif self.is_confirm(ev):
             if self.pause_index == 0:
                 self.scene = "play"
             elif self.pause_index == 1:
                 self.retry_floor()
+            elif self.pause_index == 2:
+                self.open_settings()
             else:
                 self.scene = "menu"
                 self.fade = 1.0
@@ -3079,6 +3280,39 @@ class Game:
         fn = getattr(self, "upd_" + self.scene, None)
         if fn:
             fn(dt)
+        self.update_music(dt)
+
+    # выбор музыки по сцене
+    def music_plan(self):
+        sc = self.back_scene if self.scene == "settings" else self.scene
+        extra = 0.55 if sc == "pause" else 1.0
+        if sc in ("menu", "help"):
+            return "menu", 1.0, extra, None
+        if sc == "intro":
+            return "menu", MUSIC_DUCK, extra, None
+        if sc == "bossintro":
+            return "game", MUSIC_DUCK, extra, None
+        if sc == "ending":
+            return "final", MUSIC_DUCK, extra, None
+        boss = self.level is not None and self.level.boss is not None
+        if boss:
+            return "final", 1.0, extra, None
+        return "game", 1.0, extra, self.hall_mix()
+
+    def hall_mix(self):
+        lvl, p = self.level, self.player
+        zone = lvl.data.get("music_zone") if lvl is not None else None
+        if zone is None or p is None:
+            return None
+        x0, y0, x1, y1 = zone
+        dx = max(x0 * TILE - p.pos.x, 0.0, p.pos.x - (x1 + 1) * TILE)
+        dy = max(y0 * TILE - p.pos.y, 0.0, p.pos.y - (y1 + 1) * TILE)
+        t = clamp(1.0 - math.hypot(dx, dy) / HALL_RANGE, 0.0, 1.0)
+        return t * t * (3.0 - 2.0 * t)
+
+    def update_music(self, dt):
+        track, duck, extra, hall = self.music_plan()
+        self.music.update(dt, track, duck, extra, hall, self.sfx.muted)
 
     def upd_intro(self, dt):
         self.slide_t += dt
@@ -3260,6 +3494,40 @@ class Game:
                 blit_text(s, self.F["bold"], label, (205, 214, 240), r.center, "center", None)
         blit_text(s, self.F["small"], "↑↓ / мышь — выбор · Enter — подтвердить · M — звук · F11 — во весь экран",
                   (150, 165, 205), (SW // 2, SH - 26), "center")
+
+    def draw_settings(self, s):
+        if self.back_scene == "pause":
+            self.draw_world(s)
+            self.draw_hud(s)
+            self.assets.black.set_alpha(190)
+            s.blit(self.assets.black, (0, 0))
+        else:
+            self.draw_menu_bg(s)
+        panel(s, (SW // 2 - 360, 150, 720, 400), (8, 12, 28, 235), (255, 255, 255, 50), 18)
+        blit_text(s, self.F["big"], "НАСТРОЙКИ", GOLD, (SW // 2, 205), "center")
+        sel = self.settings_index == 0
+        blit_text(s, self.F["bold"], "Громкость музыки", (255, 232, 170) if sel else (205, 214, 240),
+                  (SW // 2 - 260, 300))
+        pct = int(round(self.music.master * 100))
+        blit_text(s, self.F["bold"], "%d%%" % pct, (255, 232, 170) if sel else (205, 214, 240),
+                  (SW // 2 + 260, 300), "topright")
+        r = self.slider_rect
+        pygame.draw.rect(s, (30, 38, 70), r, border_radius=7)
+        fill = pygame.Rect(r.left, r.top, int(r.width * self.music.master), r.height)
+        if fill.width > 0:
+            pygame.draw.rect(s, (255, 205, 100) if sel else (140, 160, 220), fill, border_radius=7)
+        pygame.draw.rect(s, (200, 210, 240), r, 2, border_radius=7)
+        kx = r.left + int(r.width * self.music.master)
+        pygame.draw.circle(s, (255, 240, 200) if sel else (190, 200, 235), (kx, r.centery), 13)
+        pygame.draw.circle(s, (90, 60, 20), (kx, r.centery), 13, 2)
+        back = pygame.Rect(0, 0, 300, 52)
+        back.center = (SW // 2, 470)
+        sel_b = self.settings_index == 1
+        panel(s, back, (255, 205, 100, 235) if sel_b else (14, 20, 44, 215),
+              (255, 240, 200, 255) if sel_b else (140, 160, 220, 80), 14)
+        blit_text(s, self.F["bold"], "Назад", (40, 24, 8) if sel_b else (205, 214, 240), back.center, "center", None)
+        blit_text(s, self.F["small"], "← → / мышь — громкость · ↑↓ — выбор · Esc — назад", (150, 165, 205),
+                  (SW // 2, 520), "center")
 
     def draw_help(self, s):
         self.draw_menu_bg(s)
@@ -3524,9 +3792,9 @@ class Game:
         self.assets.black.set_alpha(150)
         s.blit(self.assets.black, (0, 0))
         blit_text(s, self.F["head"], "ПАУЗА", GOLD, (SW // 2, 220), "center")
-        for i, label in enumerate(("Продолжить", "Начать этаж заново", "В главное меню")):
+        for i, label in enumerate(("Продолжить", "Начать этаж заново", "Настройки", "В главное меню")):
             r = pygame.Rect(0, 0, 400, 52)
-            r.center = (SW // 2, 330 + i * 66)
+            r.center = (SW // 2, 320 + i * 66)
             sel = i == self.pause_index
             panel(s, r, (255, 205, 100, 235) if sel else (14, 20, 44, 215),
                   (255, 240, 200, 255) if sel else (140, 160, 220, 80), 14)
