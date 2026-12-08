@@ -1105,6 +1105,31 @@ def make_stairs_plain(up):
         pygame.draw.line(s, shade(c, 1.3), (0, y), (TILE - 1, y), 1)
     return s
 
+def make_stove(variant):
+    """Кухонное оборудование столовой: холодильник, плита, мойка."""
+    s = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    steel = (176, 184, 194)
+    pygame.draw.rect(s, (0, 0, 0, 70), (3, 5, 60, 58))
+    pygame.draw.rect(s, steel, (1, 1, 62, 62), border_radius=3)
+    pygame.draw.rect(s, shade(steel, 0.55), (1, 1, 62, 62), 2, border_radius=3)
+    if variant % 3 == 0:    # холодильник
+        pygame.draw.rect(s, shade(steel, 1.1), (5, 5, 54, 54), border_radius=2)
+        pygame.draw.line(s, shade(steel, 0.6), (5, 32), (58, 32), 2)
+        pygame.draw.rect(s, (70, 76, 86), (50, 10, 4, 16), border_radius=2)
+        pygame.draw.rect(s, (70, 76, 86), (50, 38, 4, 16), border_radius=2)
+    elif variant % 3 == 1:  # плита с кастрюлей
+        for bx, by in ((18, 18), (46, 18), (18, 46), (46, 46)):
+            pygame.draw.circle(s, (46, 46, 54), (bx, by), 11)
+            pygame.draw.circle(s, (200, 90, 50), (bx, by), 7, 2)
+        pygame.draw.circle(s, (150, 154, 164), (46, 46), 13)
+        pygame.draw.circle(s, (96, 100, 110), (46, 46), 13, 2)
+        pygame.draw.circle(s, (210, 150, 70), (46, 46), 8)
+    else:                                                  # мойка
+        pygame.draw.rect(s, (110, 124, 140), (8, 10, 48, 38), border_radius=6)
+        pygame.draw.rect(s, (70, 84, 100), (8, 10, 48, 38), 2, border_radius=6)
+        pygame.draw.circle(s, (50, 56, 66), (32, 29), 3)
+        pygame.draw.rect(s, (90, 96, 108), (28, 52, 8, 7), border_radius=2)
+    return s
 
 def draw_court(surf, x0, y0, x1, y1):
     col = (250, 250, 250)
