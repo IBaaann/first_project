@@ -5,7 +5,6 @@ import math
 import random
 import array
 import threading
-import colorsys
 from collections import deque
 
 import pygame
@@ -23,7 +22,7 @@ NOTES_NEEDED = 3
 BG_COLOR = (12, 14, 22)
 GOLD = (255, 205, 100)
 WHITE = (240, 240, 245)
-SOLID_CHARS = "#BCXHTMOFYGEZKUANJR" # стены, парты, колонны, выход, мебель
+SOLID_CHARS = "#BCXHTMOFYGEZKUANJ" # стены, парты, колонны, выход, мебель
 VISION_CHARS = "#CXME"        # что закрывает обзор учителям
 ZONE_CHARS = "SQW"            # места, где можно спрятаться (куртки, кулисы, кабинки)
 FONT_NAMES = "segoeui,arial,helvetica,dejavusans,liberationsans,notosans,freesans"
@@ -160,9 +159,8 @@ def floor3():
 
 
 def floor2():
-    """2 этаж: столовая, склад, раздевалка, библиотека, туалеты, совет старшеклассников, медпункт, класс."""
     b = MapBuilder(43, 22)
-    # ---- помещения -------------------------------------------------------
+    #  помещения 
     b.room(1, 10, 2, 12)        # площадка лестницы (сверху)
     b.room(3, 10, 32, 12)       # главный коридор
     b.room(1, 2, 11, 8)         # столовая
@@ -176,61 +174,61 @@ def floor2():
     b.room(28, 14, 32, 20)      # кабинет 21
     b.room(33, 11, 33, 11)      # проход к лестничному холлу
     b.room(34, 9, 41, 18)       # лестничный холл
-    # ---- двери -----------------------------------------------------------
+    # двери
     b.many([(6, 9), (15, 9), (22, 9), (29, 9), (12, 5), (18, 5),
             (2, 13), (7, 13), (15, 13), (23, 13), (30, 13)], "D")
     b.put(33, 11, "L")
-    # ---- коридор ---------------------------------------------------------
+    # коридор
     b.many([(9, 10), (19, 10), (26, 10), (32, 10)], "F")
     b.many([(13, 12), (14, 12), (24, 12), (25, 12)], "G")
     b.many([(4, 12), (11, 10), (18, 12), (28, 12)], "S")
-    # ---- столовая: кухня, раздача, столы ---------------------------------
+    # столовая: кухня, раздача, столы
     b.many([(2, 2), (3, 2), (4, 2), (5, 2), (6, 2), (7, 2), (8, 2), (9, 2), (10, 2)], "K")
     b.many([(2, 3), (3, 3), (4, 3), (5, 3), (6, 3), (7, 3), (8, 3), (9, 3)], "T")
     b.many([(3, 4), (4, 4), (5, 4), (8, 4), (9, 4), (10, 4), (3, 6), (4, 6), (5, 6), (8, 6), (9, 6), (10, 6)], "G")
     b.many([(3, 5), (4, 5), (5, 5), (8, 5), (9, 5), (10, 5), (3, 8), (4, 8), (5, 8), (8, 8), (9, 8), (10, 8)], "T")
     b.many([(1, 8), (11, 8)], "S")
-    b.put(2, 7, "k")                        # ключ
-    # ---- склад -----------------------------------------------------------
+    b.put(2, 7, "k")   # ключ
+    #  склад 
     b.many([(13, 2), (14, 2), (16, 2), (17, 2)], "M")
     b.many([(13, 3), (13, 4), (14, 4), (17, 3), (17, 4), (13, 7), (13, 8), (14, 8), (17, 7), (17, 8), (16, 7)], "U")
     b.put(15, 2, "S")
-    # ---- раздевалка спортзала --------------------------------------------
+    # раздевалка спортзала 
     b.many([(19, 2), (20, 2), (21, 2), (22, 2), (23, 2), (24, 2), (25, 2)], "E")
     b.many([(21, 4), (22, 4), (23, 4), (20, 7), (21, 7)], "G")
     b.many([(24, 7), (25, 7), (19, 8)], "A")
     b.put(25, 3, "S")
-    b.put(25, 5, "n")                       # страница журнала
-    # ---- библиотека ------------------------------------------------------
+    b.put(25, 5, "n")     # страница журнала
+    #библиотека 
     b.many([(27, 2), (28, 2), (29, 2), (30, 2), (31, 2), (32, 2),
             (27, 3), (27, 4), (27, 5), (27, 6), (32, 3), (32, 4), (32, 5), (32, 6)], "M")
     b.many([(29, 4), (30, 4), (29, 5), (30, 5)], "T")
     b.many([(28, 4), (28, 5), (31, 4), (31, 5)], "H")
     b.many([(31, 8), (32, 8)], "O")
     b.put(27, 8, "F")
-    # ---- туалеты ---------------------------------------------------------
+    #  туалеты 
     b.many([(4, 14), (4, 15), (4, 16)], "Z")
     b.many([(1, 15), (1, 16), (1, 17), (1, 18)], "W")
     b.many([(6, 14), (6, 15), (6, 16)], "Z")
     b.many([(9, 15), (9, 16), (9, 17), (9, 18)], "W")
-    # ---- совет старшеклассников ------------------------------------------
+    #  совет старшеклассников 
     b.many([(14, 17), (15, 17), (16, 17), (14, 18), (15, 18), (16, 18)], "T")
     b.many([(14, 16), (16, 16), (13, 17), (13, 18), (17, 17), (17, 18), (14, 19), (15, 19), (16, 19)], "H")
     b.many([(11, 15), (11, 16)], "O")
     b.many([(12, 20), (13, 20), (17, 20), (18, 20)], "J")
     b.many([(11, 14), (19, 14)], "F")
     b.many([(11, 19), (19, 19)], "S")
-    # ---- медпункт --------------------------------------------------------
+    #  медпункт 
     b.many([(21, 15), (21, 17), (21, 19), (26, 16), (26, 18)], "N")
     b.many([(24, 19), (25, 19)], "T")
     b.many([(23, 20), (24, 20), (25, 20)], "M")
     b.many([(21, 20), (26, 14)], "Z")
     b.put(26, 20, "F")
-    # ---- кабинет 21 ------------------------------------------------------
+    # кабинет 21
     b.many([(28, 16), (29, 16), (31, 16), (32, 16), (28, 18), (29, 18), (31, 18), (32, 18)], "B")
     b.many([(31, 20), (32, 20)], "T")
     b.put(28, 20, "S")
-    # ---- лестничный холл -------------------------------------------------
+    # лестничный холл 
     b.many([(40, 16), (41, 16), (40, 17), (41, 17), (40, 18), (41, 18)], "v")
     b.many([(1, 10), (2, 10), (1, 11), (2, 11), (1, 12), (2, 12)], "^")
     b.many([(36, 9), (37, 9)], "J")
@@ -281,96 +279,95 @@ def floor2():
 def floor1():
     """1 этаж по макету: физзал, раздевалки, актовый зал, кабинеты, холл, младшие классы, туалеты."""
     b = MapBuilder(51, 52)
-    # ---- помещения -------------------------------------------------------
-    b.room(5, 1, 13, 12)        # физкультурный зал
-    b.room(12, 13, 13, 21)      # узкий коридор от зала
-    b.room(6, 17, 10, 18)       # муж. раздевалка
-    b.room(6, 20, 10, 21)       # жен. раздевалка
-    b.room(12, 22, 13, 22)      # проём в большой коридор
-    b.room(11, 23, 14, 36)      # левый коридор
-    b.room(15, 23, 41, 25)      # главный коридор
-    b.room(11, 37, 13, 37)      # проём в актовый зал
-    b.room(1, 38, 14, 50)       # актовый зал
-    b.room(16, 27, 18, 32)      # лестница №2 (вместо кабинета технологии)
-    b.room(20, 27, 22, 32)      # кабинет технологии (мужской)
+    # помещения 
+    b.room(5, 1, 13, 12)    # физкультурный зал
+    b.room(12, 13, 13, 21)   # узкий коридор от зала
+    b.room(6, 17, 10, 18)   # муж. раздевалка
+    b.room(6, 20, 10, 21)    # жен. раздевалка
+    b.room(12, 22, 13, 22)  # проём в большой коридор
+    b.room(11, 23, 14, 36)   # левый коридор
+    b.room(15, 23, 41, 25)    # главный коридор
+    b.room(11, 37, 13, 37)    # проём в актовый зал
+    b.room(1, 38, 14, 50)    # актовый зал
+    b.room(16, 27, 18, 32)   # лестница №2 (вместо кабинета технологии)
+    b.room(20, 27, 22, 32)     # кабинет технологии (мужской)
     b.room(24, 27, 25, 32)      # учительская
-    b.room(27, 27, 30, 32)      # кабинет зам. директоров
-    b.room(32, 27, 35, 32)      # приёмная - кабинет директора
-    b.room(37, 27, 41, 32)      # гардероб
-    b.room(40, 26, 40, 26)      # проём в гардероб (без двери)
+    b.room(27, 27, 30, 32)     # кабинет зам. директоров
+    b.room(32, 27, 35, 32)     # приёмная - кабинет директора
+    b.room(37, 27, 41, 32)    # гардероб
+    b.room(40, 26, 40, 26)     # проём в гардероб (без двери)
     b.room(43, 23, 48, 32)      # холл - вестибюль
-    b.room(38, 4, 43, 17)       # длинный коридор
-    b.room(38, 18, 41, 22)      # короткий коридор
-    b.room(43, 19, 48, 21)      # лестница
-    b.room(42, 20, 42, 20)      # проём к лестнице (без двери)
-    b.room(45, 4, 49, 5)        # кабинет для младших классов №1
-    b.room(45, 7, 49, 9)        # кабинет для младших классов №2
-    b.room(45, 11, 49, 15)      # кабинет для младших классов №3
-    b.room(38, 1, 39, 2)        # туалет (муж.)
-    b.room(41, 1, 42, 2)        # туалет (жен.)
-    # ---- двери (красные на макете) --------------------------------------
+    b.room(38, 4, 43, 17)      # длинный коридор
+    b.room(38, 18, 41, 22)     # короткий коридор
+    b.room(43, 19, 48, 21)     # лестница
+    b.room(42, 20, 42, 20)     # проём к лестнице (без двери)
+    b.room(45, 4, 49, 5)   # кабинет для младших классов №1
+    b.room(45, 7, 49, 9)     # кабинет для младших классов №2
+    b.room(45, 11, 49, 15)   # кабинет для младших классов №3
+    b.room(38, 1, 39, 2)     # туалет (муж.)
+    b.room(41, 1, 42, 2)     # туалет (жен.)
+    # двери (красные на макете) 
     b.many([(11, 17), (11, 20), (16, 26), (20, 26), (24, 26), (35, 26), (42, 23),
             (44, 4), (44, 9), (44, 14), (38, 3), (41, 3)], "D")
-    b.put(29, 26, "L")                      # кабинет зам. директоров заперт
-    b.many([(49, 29), (49, 30)], "X")       # выход на улицу
-    # ---- физкультурный зал ----------------------------------------------
-    b.many([(9, 1), (9, 12)], "Y")          # баскетбольные кольца
+    b.put(29, 26, "L")       # кабинет зам. директоров заперт
+    b.many([(49, 29), (49, 30)], "X")   # выход на улицу
+    # физкультурный зал 
+    b.many([(9, 1), (9, 12)], "Y")   # баскетбольные кольца
     b.many([(5, 5), (5, 6), (5, 8), (5, 9), (13, 5), (13, 6), (13, 8), (13, 9)], "G")
     b.many([(5, 2), (5, 3), (5, 11), (13, 2)], "S")
-    # ---- раздевалки ------------------------------------------------------
+    #  раздевалки
     b.many([(6, 17), (7, 17), (8, 17), (9, 17), (6, 20), (7, 20), (8, 20), (9, 20)], "E")
     b.many([(6, 18), (6, 21)], "S")
-    # ---- коридоры --------------------------------------------------------
+    # коридоры
     b.many([(11, 29), (14, 34), (11, 26), (43, 16), (38, 5)], "F")
     b.many([(38, 9), (38, 10)], "S")
     b.many([(43, 11), (43, 12)], "G")
-    # ---- актовый зал: стулья, сцена, кулисы ------------------------------
-    for y in range(43, 46):
+    #  актовый зал: стулья, сцена, кулисы 
+    for y in range(41, 46):
         for x in (2, 3, 4, 5, 9, 10, 11, 12):
             b.put(x, y, "H")
     b.many([(2, 50), (3, 50), (4, 50), (11, 50), (12, 50), (13, 50)], "Q")
     b.many([(1, 38), (14, 38)], "F")
-    b.many([(x, 40) for x in (2, 4, 6, 8, 10, 12)] + [(x, 42) for x in (3, 5, 7, 9, 11, 13)], "R")   # пары учителей
-    # ---- лестничная клетка (бывш. каб. технологии) -----------------------
+    # лестничная клетка (бывш. каб. технологии) 
     b.many([(17, 31), (18, 31), (17, 32), (18, 32)], "^")
     b.many([(16, 32), (16, 28)], "F")
     b.put(16, 30, "G")
-    # ---- кабинет технологии (мужской) ------------------------------------
+    #  кабинет технологии (мужской)
     b.many([(20, 29), (21, 29), (21, 31), (22, 31)], "T")
     b.many([(20, 32), (21, 32), (22, 32)], "M")
-    # ---- учительская -----------------------------------------------------
+    #  учительская 
     b.many([(25, 29), (25, 30)], "T")
     b.many([(24, 32), (25, 32)], "M")
     b.put(25, 27, "F")
-    # ---- кабинет зам. директоров -----------------------------------------
+    # кабинет зам. директоров 
     b.many([(28, 30), (29, 30)], "T")
-    b.put(30, 31, "n")                      # страница журнала
+    b.put(30, 31, "n")          # страница журнала
     b.many([(27, 32), (28, 32), (29, 32), (30, 32)], "M")
     b.many([(27, 28), (27, 29)], "O")
     b.put(30, 27, "F")
-    # ---- приёмная и кабинет директора ------------------------------------
+    #приёмная и кабинет директора 
     b.many([(32, 27), (33, 27)], "O")
     b.many([(32, 29), (33, 29)], "T")
     b.put(34, 28, "F")
     b.many([(33, 31), (34, 31)], "T")
     b.many([(32, 30), (32, 31), (32, 32)], "M")
-    b.put(34, 32, "k")                      # ключ лежит у директора за столом
-    # ---- гардероб --------------------------------------------------------
+    b.put(34, 32, "k")      # ключ лежит у директора за столом
+    # гардероб 
     for y in (28, 30):
         for x in (37, 38, 39):
             b.put(x, y, "S")
     b.put(41, 29, "G")
     b.many([(49, 13), (49, 9), (46, 5)], "r")   # петарды в младших классах
-    # ---- холл-вестибюль --------------------------------------------------
+    #  холл-вестибюль 
     b.many([(44, 26), (47, 26), (44, 29), (47, 29)], "C")
     b.many([(48, 24), (48, 25)], "T")
     b.many([(43, 32), (48, 32)], "F")
     b.many([(43, 30), (43, 31)], "G")
     b.many([(43, 28)], "S")
-    # ---- лестница наверх -------------------------------------------------
+    #  лестница наверх 
     b.many([(47, 19), (48, 19), (47, 20), (48, 20), (47, 21), (48, 21)], "^")
     b.many([(43, 19), (43, 21)], "F")
-    # ---- кабинеты для младших классов ------------------------------------
+    # кабинеты для младших классов 
     b.many([(47, 5), (48, 5)], "B")
     b.put(49, 4, "T")
     b.many([(46, 8), (47, 8), (48, 8)], "B")
@@ -379,7 +376,7 @@ def floor1():
     b.put(49, 11, "T")
     b.many([(45, 9), (45, 15)], "S")
     b.put(49, 15, "F")
-    # ---- туалеты ---------------------------------------------------------
+    #  туалеты 
     b.put(38, 1, "W")
     b.put(39, 1, "Z")
     b.put(42, 1, "W")
@@ -392,7 +389,7 @@ def floor1():
             (6, 17, 10, 18, "locker"), (6, 20, 10, 21, "locker"),
             (12, 22, 13, 22, "corridor"), (11, 23, 14, 36, "corridor"),
             (15, 23, 41, 25, "corridor"), (11, 37, 13, 37, "corridor"),
-            (1, 38, 14, 50, "theater"), (2, 47, 13, 50, "stage"), (1, 39, 14, 42, "dance"),
+            (1, 38, 14, 50, "theater"), (2, 47, 13, 50, "stage"),
             (16, 27, 18, 32, "stone"), (20, 27, 22, 32, "tech"),
             (24, 27, 25, 32, "wood_warm"), (27, 27, 30, 32, "carpet_blue"),
             (32, 27, 35, 29, "carpet_blue"), (32, 30, 35, 32, "carpet_red"),
@@ -434,7 +431,6 @@ def floor1():
         ],
         bang=[(38, 2), (42, 2)],
         music_zone=(1, 38, 14, 50),
-        disco=dict(rect=(1, 39, 14, 42), ball=(8.0, 41.0)),
         note=dict(title="Страница 3 из 3",
                   text="НАКЛАДНАЯ СТОРОЖКИ\n\n«Михалыч: ночью выдал ключи от кабинетов. "
                        "Доля сторожа — 30%. Остальное — Борису Сергеевичу».\n\n"
@@ -785,34 +781,6 @@ def make_glow(color, radius):
     return s
 
 
-# танцующие учителя
-DANCE_F = ("dance_f1", "dance_f2", "dance_f3", "dance_f4")
-DANCE_M = ("dance_m1", "dance_m2", "dance_m3", "dance_m4")
-DANCER_SPECS = {
-    "dance_f1": dict(body=(40, 150, 160), hair=(60, 36, 28), shoe=(40, 30, 40)),
-    "dance_f2": dict(body=(214, 90, 150), hair=(30, 24, 26), shoe=(120, 30, 70)),
-    "dance_f3": dict(body=(120, 78, 190), hair=(170, 70, 40), shoe=(50, 30, 70)),
-    "dance_f4": dict(body=(70, 160, 96), hair=(226, 196, 120), shoe=(40, 60, 44)),
-    "dance_m1": dict(body=(40, 52, 96), hair=(44, 34, 28), shoe=(24, 24, 30)),
-    "dance_m2": dict(body=(110, 70, 44), hair=(150, 150, 156), shoe=(40, 28, 20)),
-    "dance_m3": dict(body=(90, 94, 104), hair=(236, 206, 176), shoe=(24, 24, 30)),
-    "dance_m4": dict(body=(120, 30, 46), hair=(20, 20, 24), shoe=(30, 20, 20)),
-}
-
-
-def hsv(h, sat=1.0, val=1.0):
-    r, g, b = colorsys.hsv_to_rgb(h % 1.0, sat, val)
-    return (int(r * 255), int(g * 255), int(b * 255))
-
-
-def make_disco_light(color, radius):
-    s = pygame.Surface((radius * 2, radius * 2))
-    for r in range(radius, 0, -1):
-        k = (1.0 - r / float(radius)) ** 1.4
-        pygame.draw.circle(s, (int(color[0] * k), int(color[1] * k), int(color[2] * k)), (radius, radius), r)
-    return s
-
-
 def make_character(style, step):
     S = 56
     c = S // 2
@@ -826,13 +794,11 @@ def make_character(style, step):
         "director": dict(body=(38, 56, 108), hair=(196, 196, 208), shoe=(30, 26, 34)),
         "himichka": dict(body=(232, 238, 244), hair=(150, 92, 52), shoe=(70, 70, 84)),
     }
-    specs.update(DANCER_SPECS)
     sp = specs[style]
-    dress = style == "zavuch" or style in DANCE_F
     skin = (240, 200, 170)
     fwd = 7 if step == 0 else -7
     for side, off in ((-1, fwd), (1, -fwd)):
-        if dress:
+        if style == "zavuch":
             # туфли на каблуках: острый носок и тонкий каблук
             fx, fy = c + off, c + side * 9
             toe = [(fx - 4, fy - 3), (fx + 3, fy - 3), (fx + 10, fy), (fx + 3, fy + 3), (fx - 4, fy + 3)]
@@ -845,7 +811,7 @@ def make_character(style, step):
     if style == "player":
         pygame.draw.rect(s, (205, 95, 40), (c - 20, c - 11, 12, 22), border_radius=4)
         pygame.draw.rect(s, (120, 50, 20), (c - 20, c - 11, 12, 22), 2, border_radius=4)
-    if dress:
+    if style == "zavuch":
         # юбка платья расходится колоколом
         pygame.draw.ellipse(s, (232, 46, 70), (c - 17, c - 21, 28, 42))
         pygame.draw.ellipse(s, (120, 10, 30), (c - 17, c - 21, 28, 42), 2)
@@ -853,7 +819,7 @@ def make_character(style, step):
         pygame.draw.line(s, (170, 16, 40), (c - 12, c + 14), (c - 4, c + 4), 1)
     pygame.draw.ellipse(s, sp["body"], (c - 10, c - 18, 22, 36))
     pygame.draw.ellipse(s, shade(sp["body"], 0.55), (c - 10, c - 18, 22, 36), 2)
-    if dress:
+    if style == "zavuch":
         # открытые плечи, платье без рукавов
         for side in (-1, 1):
             pygame.draw.circle(s, skin, (c + 8, c + side * 16), 5)
@@ -875,7 +841,7 @@ def make_character(style, step):
     if style == "guard":
         pygame.draw.rect(s, (60, 60, 60), (c + 12, c + 13, 14, 7), border_radius=2)
         pygame.draw.rect(s, (255, 240, 150), (c + 24, c + 13, 4, 7))
-    if dress:
+    if style == "zavuch":
         # длинные волосы, ложатся на спину
         pygame.draw.ellipse(s, sp["hair"], (c - 22, c - 13, 24, 26))
         pygame.draw.ellipse(s, shade(sp["hair"], 0.6), (c - 22, c - 13, 24, 26), 1)
@@ -888,7 +854,7 @@ def make_character(style, step):
         pygame.draw.circle(s, shade(sp["hair"], 0.85), (c - 11, c), 6)
     pygame.draw.circle(s, sp["hair"], (c, c), 11)
     pygame.draw.ellipse(s, skin, (c + 1, c - 8, 11, 16))
-    if dress:
+    if style == "zavuch":
         pygame.draw.ellipse(s, sp["hair"], (c - 1, c - 10, 8, 20))   # чёлка и пряди у лица
         pygame.draw.ellipse(s, skin, (c + 3, c - 8, 9, 16))
         for side in (-1, 1):
@@ -1007,9 +973,9 @@ def draw_heart(surf, cx, cy, size, color):
                                            (cx, cy + size * 0.5)]))
 
 
-# --------------------------------------------------------------------------
+
 # Текстуры помещений 1 этажа (процедурные)
-# --------------------------------------------------------------------------
+
 POSTER_COLORS = {"red": (200, 70, 70), "blue": (70, 110, 200), "green": (80, 160, 100),
                  "yellow": (226, 190, 70), "gold": (214, 170, 60), "purple": (140, 90, 190)}
 
@@ -1034,7 +1000,6 @@ FLOOR_KINDS = {
     "library": ("parquet", (126, 88, 56), None),
     "council": ("carpet", (66, 50, 112), None),
     "med": ("tiles", (236, 242, 244), (198, 226, 228)),
-    "dance": ("tiles", (44, 38, 64), (32, 28, 50)),
 }
 
 
@@ -1501,12 +1466,11 @@ class Assets:
         self.ballcart = make_ballcart()
         self.cot = make_cot()
         self.trophy = make_trophy()
-        self.disco_lights = [make_disco_light(hsv(i / 24.0, 0.95, 1.0), 18) for i in range(24)]
         self.key_icon = make_key_icon()
         self.note_icon = make_note_icon()
         self.glow_green = make_glow((90, 255, 150), 90)
         self.chars = {}
-        for style in ("player", "zavuch", "physruk", "guard", "director", "himichka") + DANCE_F + DANCE_M:
+        for style in ("player", "zavuch", "physruk", "guard", "director", "himichka"):
             self.chars[style] = [make_character(style, 0), make_character(style, 1)]
         self.shadow_top = pygame.Surface((TILE, 14), pygame.SRCALPHA)
         for i in range(14):
@@ -1636,7 +1600,6 @@ class Level:
         self.exits = []
         self.zones = []
         self.zone_kind = {}
-        self.dancers = []
         self.spawn = None
         for ty, row in enumerate(self.rows):
             for tx, ch in enumerate(row):
@@ -1650,8 +1613,6 @@ class Level:
                     self.stairs.append(Stair(ch, tx, ty))
                 elif ch == "X":
                     self.exits.append(pygame.Rect(tx * TILE, ty * TILE, TILE, TILE))
-                elif ch == "R":
-                    self.dancers.append((tx, ty))
                 elif ch in ZONE_CHARS:
                     self.zones.append((tx, ty))
                     self.zone_kind[(tx, ty)] = ch
@@ -1664,9 +1625,6 @@ class Level:
         self.bang_spots = [pygame.math.Vector2(tx * TILE + TILE / 2.0, ty * TILE + TILE / 2.0)
                            for tx, ty in data.get("bang", [])]
         self.flashes = []
-        self.disco = None
-        if data.get("disco"):
-            self.disco = self._make_disco(data["disco"])
         self.boss = None
         if data.get("boss"):
             self.boss = Boss(self, pygame.math.Vector2(data["boss"][0] * TILE + TILE // 2,
@@ -1911,97 +1869,6 @@ class Level:
             pygame.draw.circle(fl, (255, 200, 90, int(170 * (1 - k))), (r, r), r)
             pygame.draw.circle(fl, (255, 250, 220, int(220 * (1 - k))), (r, r), max(2, r // 2))
             surf.blit(fl, (int(pos.x - ox - r), int(pos.y - oy - r)))
-
-    # дискотека в актовом зале
-    def _make_disco(self, cfg):
-        x0, y0, x1, y1 = cfg["rect"]
-        rect = pygame.Rect(x0 * TILE, y0 * TILE, (x1 - x0 + 1) * TILE, (y1 - y0 + 1) * TILE)
-        bw, bh = rect.w // DISCO_SCALE, rect.h // DISCO_SCALE
-        return dict(rect=rect, tiles=(x0, y0, x1, y1), buf=pygame.Surface((bw, bh)), ray=pygame.Surface((bw, bh)),
-                    ball=(int(cfg["ball"][0] * TILE), int(cfg["ball"][1] * TILE)))
-
-    def disco_visible(self, ox, oy):
-        d = self.disco
-        if d is None:
-            return False
-        r = d["rect"]
-        return r.right - ox > 0 and r.left - ox < SW and r.bottom - oy > 0 and r.top - oy < SH
-
-    def draw_disco(self, surf, ox, oy, t):
-        if not self.disco_visible(ox, oy):
-            return
-        d, A = self.disco, self.assets
-        rect, buf, ray = d["rect"], d["buf"], d["ray"]
-        k = DISCO_SCALE
-        bw, bh = buf.get_size()
-        buf.fill((0, 0, 0))
-        x0, y0, x1, y1 = d["tiles"]
-        q = TILE // k
-        for ty in range(y0, y1 + 1):
-            for tx in range(x0, x1 + 1):
-                pulse = 0.5 + 0.5 * math.sin(t * 1.6 + tx * 0.9 + ty * 1.3)
-                col = hsv(tx * 0.06 + ty * 0.1 + t * 0.1, 0.9, 0.12 + 0.2 * pulse)
-                buf.fill(col, ((tx - x0) * q, (ty - y0) * q, q, q))
-        for i in range(5):
-            cx = bw * (0.5 + 0.44 * math.sin(t * 0.45 + i * 1.7))
-            cy = bh * (0.5 + 0.42 * math.sin(t * 0.37 + i * 2.3 + 1.0))
-            lt = A.disco_lights[int(((t * 0.06 + i * 0.2) % 1.0) * 24) % 24]
-            buf.blit(lt, (int(cx - 18), int(cy - 18)), special_flags=pygame.BLEND_RGB_ADD)
-        ray.fill((0, 0, 0))
-        bx, by = (d["ball"][0] - rect.left) // k, (d["ball"][1] - rect.top) // k
-        for n in range(8):
-            a = t * 0.3 + n * math.pi / 4.0
-            w = 0.09
-            pts = [(bx, by), (bx + math.cos(a - w) * 76, by + math.sin(a - w) * 76),
-                   (bx + math.cos(a + w) * 76, by + math.sin(a + w) * 76)]
-            pygame.draw.polygon(ray, hsv(t * 0.08 + n / 8.0, 0.85, 0.55), ipts(pts))
-        buf.blit(ray, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
-        try:
-            big = pygame.transform.smoothscale(buf, rect.size)
-        except Exception:
-            big = pygame.transform.scale(buf, rect.size)
-        surf.blit(big, (rect.left - ox, rect.top - oy), special_flags=pygame.BLEND_RGB_ADD)
-
-    def draw_dancers(self, surf, assets, ox, oy, t):
-        for tx, ty in self.dancers:
-            cx, cy = tx * TILE + TILE / 2.0 - ox, ty * TILE + TILE / 2.0 - oy
-            if cx < -80 or cx > SW + 80 or cy < -80 or cy > SH + 80:
-                continue
-            i = (tx * 7 + ty * 3) % 4
-            theta = i * 0.9 + t * (0.45 if (tx + ty) % 2 == 0 else -0.45)
-            cx += math.sin(t * 1.1 + tx) * 3
-            cy += math.cos(t * 0.9 + ty) * 2
-            step = int(t * 1.2 + tx) % 2
-            for sign, style in ((1, DANCE_F[i]), (-1, DANCE_M[(i + tx) % 4])):
-                ang = theta + (math.pi if sign == 1 else 0.0)
-                img = assets.rotated((style, step), assets.chars[style][step], -math.degrees(ang))
-                px = cx + sign * 12 * math.cos(theta)
-                py = cy + sign * 12 * math.sin(theta)
-                surf.blit(img, img.get_rect(center=(int(px), int(py))))
-            ph = (t * 0.35 + i * 0.25 + tx * 0.13) % 1.0
-            if ph < 0.7:
-                draw_heart(surf, int(cx + math.sin(ph * 9) * 6), int(cy - 24 - ph * 46), 11, (255, 110, 160))
-
-    def draw_disco_top(self, surf, ox, oy, t):
-        if not self.disco_visible(ox, oy):
-            return
-        bx, by = self.disco["ball"][0] - ox, self.disco["ball"][1] - oy
-        pygame.draw.line(surf, (170, 170, 190), (bx, by - 300), (bx, by - 22), 2)
-        pygame.draw.circle(surf, (110, 112, 132), (bx, by), 24)
-        for u in range(-3, 4):
-            for v in range(-3, 4):
-                if u * u + v * v > 11:
-                    continue
-                ph = math.sin(t * 2.2 + u * 1.3 + v * 0.8)
-                col = hsv(t * 0.15 + (u + v) * 0.08, 0.5, 0.75 + 0.25 * ph) if ph > 0.2 else (200, 204, 222)
-                pygame.draw.rect(surf, col, (bx + u * 6 - 3, by + v * 6 - 3, 5, 5))
-        pygame.draw.circle(surf, (60, 62, 80), (bx, by), 24, 2)
-        for n in range(6):
-            a = t * 0.9 + n * 1.047
-            sx = bx + int(math.cos(a) * (34 + 8 * math.sin(t * 3 + n)))
-            sy = by + int(math.sin(a) * (30 + 8 * math.sin(t * 2.4 + n)))
-            pygame.draw.line(surf, (255, 255, 255), (sx - 4, sy), (sx + 4, sy), 1)
-            pygame.draw.line(surf, (255, 255, 255), (sx, sy - 4), (sx, sy + 4), 1)
 
     def bang(self, game, pos):
         """Петарда взорвана: директор идёт проверять, другие учителя рядом тоже слышат."""
@@ -2776,7 +2643,6 @@ class Boss:
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MUSIC_DIRS = [os.path.join(BASE_DIR, "music"), os.path.join(os.getcwd(), "music")]
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
-DISCO_SCALE = 8
 MUSIC_FILES = {
     "menu": ("last_crismas.mp3", "last_crismas.ogg"),
     "game": ("gameplay.ogg", "gameplay.mp3", "gameplay.m4a"),
@@ -2978,7 +2844,6 @@ class Game:
         self.shake = 0.0
         self.cam = pygame.math.Vector2(0, 0)
         self.hint_t = 0.0
-        self.disco_seen = False
 
     @property
     def alarm(self):
@@ -3476,9 +3341,6 @@ class Game:
             self.stair_cd -= dt
         if self.grace > 0:
             self.grace -= dt
-        if not self.disco_seen and self.level.disco is not None and (self.hall_mix() or 0.0) > 0.99:
-            self.disco_seen = True
-            self.toast("В актовом зале дискотека! Учителя танцуют и никого не замечают.", (255, 190, 235))
         keys = pygame.key.get_pressed()
         lvl, p = self.level, self.player
         p.update(dt, lvl, keys)
@@ -3756,8 +3618,6 @@ class Game:
                 g = self.assets.glow_green
                 s.blit(g, g.get_rect(center=(r.centerx - ox, r.centery - oy)))
         lvl.draw_under(s, ox, oy, self.t)
-        lvl.draw_disco(s, ox, oy, self.t)
-        lvl.draw_dancers(s, self.assets, ox, oy, self.t)
         if lvl.boss is not None:
             lvl.boss.draw_pickups(s, self.assets, ox, oy, self.t)
         self.overlay.fill((0, 0, 0, 0))
@@ -3771,7 +3631,6 @@ class Game:
         if lvl.boss is not None:
             lvl.boss.draw(s, self.assets, ox, oy, self.t)
         p.draw(s, self.assets, ox, oy)
-        lvl.draw_disco_top(s, ox, oy, self.t)
         lvl.draw_zones(s, ox, oy)
         self.assets.vignette.set_alpha(110 if lvl.boss is not None else 255)
         s.blit(self.assets.vignette, (0, 0))
