@@ -1594,6 +1594,16 @@ class Level:
                     surf.blit(A.lockers[(tx + ty) % 2], (x, y))
                 elif c == "Z":
                     surf.blit(A.sink, (x, y))
+                elif c == "K":
+                    surf.blit(A.stoves[tx % 3], (x, y))
+                elif c == "U":
+                    surf.blit(A.crates[(tx + ty) % 2], (x, y))
+                elif c == "A":
+                    surf.blit(A.ballcart, (x, y))
+                elif c == "N":
+                    surf.blit(A.cot, (x, y))
+                elif c == "J":
+                    surf.blit(A.trophy, (x, y))
                 elif c in "^v":
                     plain = self.ch(tx - 1, ty) == c or self.ch(tx, ty - 1) == c
                     surf.blit(A.stairs[c + "p" if plain else c], (x, y))
