@@ -1567,6 +1567,8 @@ class Level:
                 draw_board(surf, op[1], op[2], op[3])
             elif op[0] == "poster":
                 draw_poster(surf, op[1], op[2], op[3])
+            elif op[0] == "cork":
+                draw_cork(surf, op[1], op[2], op[3])
         for ty in range(self.h):
             for tx in range(self.w):
                 c = self.rows[ty][tx]
